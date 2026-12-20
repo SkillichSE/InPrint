@@ -1,0 +1,97 @@
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { COLORS, activeBoosts, type FeedItem, type Printer } from "@/lib/types";
+import PrinterCard from "@/components/PrinterCard";
+import FeedCard from "@/components/FeedCard";
+
+type Search = { q?: string; all?: string; ams?: string; material?: string; color?: string; bed?: string; city?: string; reported?: string };
+
+/** Ссылка-фильтр: повторное нажатие снимает фильтр. Состояние живёт в адресе. */
+function chipHref(current: Search, key: keyof Search, value: string) {
+  const next = { ...current, reported: undefined } as Record<string, string | undefined>;
+  next[key] = next[key] === value ? undefined : value;
+  const qs = new URLSearchParams(Object.entries(next).filter(([, v]) => v) as [string, string][]).toString();
+  return qs ? `/?${qs}` : "/";
+}
+
+export default async function Home({ searchParams }: { searchParams: Search }) {
+  const supabase = createClient();
+  const onlyAvailable = searchParams.all !== "1";
+
+  let query = supabase.from("printers").select("*, profiles(name, city), boosts(kind, starts_at, ends_at)").order("is_available", { ascending: false });
+  if (onlyAvailable) query = query.eq("is_available", true);
+  if (searchParams.ams) query = query.eq("has_ams", true);
+  if (searchParams.material) query = query.contains("materials", [searchParams.material]);
+  if (searchParams.color) query = query.contains("colors", [searchParams.color]);
+  if (searchParams.bed) query = query.gte("bed_x", Number(searchParams.bed)).gte("bed_y", Number(searchParams.bed));
+
+  const [{ data: printers }, { data: ratingRows }, { data: cities }, { data: feed }] = await Promise.all([
+    query.returns<Printer[]>(),
+    supabase.from("printer_ratings").select("about_id, average, count"),
+    supabase.from("profiles").select("city"),
+    supabase.from("feed_items").select("*, printers(model, colors, profiles(name, city))").eq("approved", true).order("id", { ascending: false }).limit(12).returns<FeedItem[]>(),
+  ]);
+  const ratings = new Map((ratingRows ?? []).map((r) => [r.about_id as string, { average: r.average as number, count: r.count as number }]));
+  const cityList = [...new Set((cities ?? []).map((c) => c.city as string))].sort();
+
+  const needle = searchParams.q?.toLowerCase().trim();
+  const rank = (p: Printer) => (activeBoosts(p).includes("pinned") ? 2 : activeBoosts(p).includes("top") ? 1 : 0);
+  const list = (printers ?? []).sort((a, b) => rank(b) - rank(a)).filter(
+    (p) => (!searchParams.city || p.profiles?.city === searchParams.city) &&
+      (!needle || `${p.profiles?.name} ${p.model} ${p.district ?? ""}`.toLowerCase().includes(needle)),
+  );
+
+  const chips: [keyof Search, string, string][] = [
+    ["ams", "1", "AMS"], ["bed", "250", "Стол от 250 мм"],
+    ["material", "PLA", "PLA"], ["material", "PETG", "PETG"], ["material", "ABS", "ABS"], ["material", "TPU", "TPU"],
+  ];
+
+  return (
+    <>
+      <section className="intro">
+        <h1>Напечатаем вашу модель рядом с вами</h1>
+        <p>Выберите печатника из своего города, договоритесь в чате, заберите изделие и заплатите на месте. Комиссии нет.</p>
+        <div className="hero">
+          <Link href="/orders/new" className="btn">Загрузить модель</Link>
+          <Link href="/orders/new?type=prompt" className="btn ghost">Заказать моделирование</Link>
+        </div>
+      </section>
+
+      {searchParams.reported && <p className="notice">Жалоба отправлена.</p>}
+
+      <div className="chips">
+        <Link href={chipHref(searchParams, "all", "1")} className={onlyAvailable ? "chip on" : "chip"}>Доступен сейчас</Link>
+        {chips.map(([key, value, label]) => (
+          <Link key={label} href={chipHref(searchParams, key, value)} className={searchParams[key] === value ? "chip on" : "chip"}>{label}</Link>
+        ))}
+        {COLORS.map((c) => (
+          <Link key={c.hex} href={chipHref(searchParams, "color", c.hex)} title={c.name} aria-label={c.name}
+            className={searchParams.color === c.hex ? "chip on dot-chip" : "chip dot-chip"}>
+            <i className="dot" style={{ background: c.hex }} />
+          </Link>
+        ))}
+        {cityList.map((c) => (
+          <Link key={c} href={chipHref(searchParams, "city", c)} className={searchParams.city === c ? "chip on" : "chip"}>{c}</Link>
+        ))}
+      </div>
+
+      {!!feed?.length && (
+        <>
+          <h2>Недавние работы</h2>
+          <div className="feed">{feed.map((f) => <FeedCard key={f.id} item={f} />)}</div>
+        </>
+      )}
+
+      <h2>Печатники {onlyAvailable ? "доступные сейчас" : ""}</h2>
+      {list.length ? (
+        <div className="grid">{list.map((p) => <PrinterCard key={p.id} printer={p} rating={ratings.get(p.owner_id)} />)}</div>
+      ) : (
+        <div className="panel empty">
+          <h2>Подходящих печатников нет</h2>
+          <p>Снимите часть фильтров или станьте печатником сами.</p>
+          <Link href="/cabinet" className="btn">Стать печатником</Link>
+        </div>
+      )}
+    </>
+  );
+}
