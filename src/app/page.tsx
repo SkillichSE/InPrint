@@ -3,7 +3,6 @@ import { createClient } from "@/lib/supabase/server";
 import { COLORS, activeBoosts, type FeedItem, type Printer } from "@/lib/types";
 import PrinterCard from "@/components/PrinterCard";
 import FeedCard from "@/components/FeedCard";
-import PrintScene from "@/components/PrintScene";
 
 type Search = { q?: string; all?: string; ams?: string; material?: string; color?: string; bed?: string; city?: string; reported?: string };
 
@@ -58,7 +57,7 @@ export default async function Home({ searchParams }: { searchParams: Search }) {
             <Link href="/orders/new?type=prompt" className="btn ghost">Заказать моделирование</Link>
           </div>
         </div>
-        <PrintScene />
+        <video className="hero-video" src={`${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/hero.mp4`} autoPlay loop muted playsInline />
       </section>
 
       {searchParams.reported && <p className="notice">Жалоба отправлена.</p>}
