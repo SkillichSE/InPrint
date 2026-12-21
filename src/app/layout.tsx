@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import Link from "next/link";
 import Header from "@/components/Header";
 import "./globals.css";
 
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <Header />
         <main className="page">{children}</main>
+        <footer className="site-footer"><Link href="/rules">Правила</Link><Link href="/donate">Поддержать проект</Link></footer>
       </body>
     </html>
   );

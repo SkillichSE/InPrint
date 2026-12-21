@@ -34,7 +34,7 @@ export default async function Orders() {
       {printer && (
         <>
           <h2>Мне на печать</h2>
-          {incoming.length ? list(incoming, true) : <p className="muted">{printer.is_available ? "Новых заказов нет." : "Вы отмечены как занятый. Включите приём в разделе «Мой принтер»."}</p>}
+          {incoming.length ? list(incoming, true) : <p className="muted">{printer.is_available ? "Новых заказов нет." : "Вы отмечены как занятый. Включите приём в разделе «Кабинет»."}</p>}
           {!!mine.length && <h2>Мои заказы</h2>}
         </>
       )}

@@ -26,7 +26,7 @@ export default async function Cabinet({ searchParams }: { searchParams: { saved?
 
   return (
     <>
-      <h1>{isPrinter ? "Мой принтер" : "Профиль"}</h1>
+      <h1>Кабинет</h1>
       {searchParams.saved && <p className="notice">Сохранено.</p>}
       {searchParams.error && <p className="error">{errors[searchParams.error] ?? errors.save}</p>}
 
