@@ -98,7 +98,10 @@ export async function savePrinter(formData: FormData) {
   const { error } = existing
     ? await supabase.from("printers").update(fields).eq("id", existing.id)
     : await supabase.from("printers").insert({ ...fields, owner_id: id });
-  if (error) redirect("/cabinet?error=save");
+  if (error) {
+    console.error("savePrinter failed", error);
+    redirect(`/cabinet?error=save&code=${encodeURIComponent(error.code ?? "unknown")}&msg=${encodeURIComponent(error.message.slice(0, 120))}`);
+  }
   await supabase.from("profiles").update({ role: "printer" }).eq("id", id);
   revalidatePath("/", "layout");
   redirect("/cabinet?saved=1");
