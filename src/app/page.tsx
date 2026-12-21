@@ -41,41 +41,60 @@ export default async function Home({ searchParams }: { searchParams: Search }) {
       (!needle || `${p.profiles?.name} ${p.model} ${p.district ?? ""}`.toLowerCase().includes(needle)),
   );
 
-  const chips: [keyof Search, string, string][] = [
-    ["ams", "1", "AMS"], ["bed", "250", "Стол от 250 мм"],
-    ["material", "PLA", "PLA"], ["material", "PETG", "PETG"], ["material", "ABS", "ABS"], ["material", "TPU", "TPU"],
-  ];
+  const chip = (key: keyof Search, value: string, label: string) => (
+    <Link key={label} scroll={false} href={chipHref(searchParams, key, value)} className={searchParams[key] === value ? "chip on" : "chip"}>{label}</Link>
+  );
 
   return (
     <>
-      <section className="intro">
-        <div>
+      <section className="banner">
+        <video src={`${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/hero.mp4`} autoPlay loop muted playsInline />
+        <div className="banner-text">
           <h1>Напечатаем вашу модель рядом с вами</h1>
-          <p>Выберите печатника из своего города, договоритесь в чате, заберите изделие и заплатите на месте. Комиссии нет.</p>
+          <p>Оплата печатнику на месте, без комиссии.</p>
           <div className="hero">
             <Link href="/orders/new" className="btn">Загрузить модель</Link>
             <Link href="/orders/new?type=prompt" className="btn ghost">Заказать моделирование</Link>
           </div>
         </div>
-        <video className="hero-video" src={`${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/hero.mp4`} autoPlay loop muted playsInline />
       </section>
+
+      <ol className="steps">
+        <li><strong>Загрузите модель</strong><span>Или опишите, что нужно смоделировать</span></li>
+        <li><strong>Договоритесь в чате</strong><span>Цена, цвет, материал и срок</span></li>
+        <li><strong>Заберите изделие</strong><span>И заплатите при получении</span></li>
+      </ol>
 
       {searchParams.reported && <p className="notice">Жалоба отправлена.</p>}
 
-      <div className="chips">
-        <Link href={chipHref(searchParams, "all", "1")} className={onlyAvailable ? "chip on" : "chip"}>Доступен сейчас</Link>
-        {chips.map(([key, value, label]) => (
-          <Link key={label} href={chipHref(searchParams, key, value)} className={searchParams[key] === value ? "chip on" : "chip"}>{label}</Link>
-        ))}
-        {COLORS.map((c) => (
-          <Link key={c.hex} href={chipHref(searchParams, "color", c.hex)} title={c.name} aria-label={c.name}
-            className={searchParams.color === c.hex ? "chip on dot-chip" : "chip dot-chip"}>
-            <i className="dot" style={{ background: c.hex }} />
-          </Link>
-        ))}
-        {cityList.map((c) => (
-          <Link key={c} href={chipHref(searchParams, "city", c)} className={searchParams.city === c ? "chip on" : "chip"}>{c}</Link>
-        ))}
+      <div className="catalog">
+        <aside className="filters">
+          <div>{chip("all", "1", "Включая занятых")}</div>
+          {!!cityList.length && <div><h3>Город</h3>{cityList.map((c) => chip("city", c, c))}</div>}
+          <div><h3>Материал</h3>{["PLA", "PETG", "ABS", "TPU"].map((m) => chip("material", m, m))}</div>
+          <div>
+            <h3>Цвет</h3>
+            {COLORS.map((c) => (
+              <Link key={c.hex} scroll={false} href={chipHref(searchParams, "color", c.hex)} title={c.name} aria-label={c.name}
+                className={searchParams.color === c.hex ? "color on" : "color"} style={{ background: c.hex }} />
+            ))}
+          </div>
+          <div><h3>Принтер</h3>{chip("ams", "1", "AMS")}{chip("bed", "250", "Стол от 250 мм")}</div>
+          <Link href="/" scroll={false} className="muted">Сбросить фильтры</Link>
+        </aside>
+
+        <section>
+          <h2>Печатники: {list.length}</h2>
+          {list.length ? (
+            <div className="grid">{list.map((p) => <PrinterCard key={p.id} printer={p} rating={ratings.get(p.owner_id)} />)}</div>
+          ) : (
+            <div className="panel empty">
+              <h2>Подходящих печатников нет</h2>
+              <p>Сбросьте фильтры или станьте печатником сами.</p>
+              <Link href="/cabinet" className="btn">Стать печатником</Link>
+            </div>
+          )}
+        </section>
       </div>
 
       {!!feed?.length && (
@@ -83,17 +102,6 @@ export default async function Home({ searchParams }: { searchParams: Search }) {
           <h2>Недавние работы</h2>
           <div className="feed">{feed.map((f) => <FeedCard key={f.id} item={f} />)}</div>
         </>
-      )}
-
-      <h2>Печатники {onlyAvailable ? "доступные сейчас" : ""}</h2>
-      {list.length ? (
-        <div className="grid">{list.map((p) => <PrinterCard key={p.id} printer={p} rating={ratings.get(p.owner_id)} />)}</div>
-      ) : (
-        <div className="panel empty">
-          <h2>Подходящих печатников нет</h2>
-          <p>Снимите часть фильтров или станьте печатником сами.</p>
-          <Link href="/cabinet" className="btn">Стать печатником</Link>
-        </div>
       )}
     </>
   );

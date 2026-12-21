@@ -150,7 +150,21 @@ h1, h2 { letter-spacing: -0.015em; font-weight: 600; }
 .chip.on { background: var(--accent); border-color: var(--accent); }
 .chips { flex-wrap: wrap; overflow: visible; padding-bottom: 4px; }
 .page > .narrow, .page .panel.narrow { margin-left: auto; margin-right: auto; }
-.intro { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; padding: 24px 0 32px; }
-.intro h1 { font-size: clamp(28px, 3.6vw, 42px); }
-.hero-video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); }
-@media (max-width: 760px) { .intro { grid-template-columns: 1fr; gap: 8px; padding-top: 0; } }
+.banner { position: relative; min-height: 380px; display: flex; align-items: flex-end; border-radius: 16px; overflow: hidden; background: #111; }
+.banner video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.banner-text { position: relative; width: 100%; padding: 90px 28px 10px; color: #fff; background: linear-gradient(transparent, rgb(0 0 0 / .85)); }
+.banner h1 { font-size: clamp(28px, 4vw, 46px); max-width: 640px; }
+.banner p { margin: 0 0 16px; }
+.banner .btn.ghost { background: rgb(0 0 0 / .5); border-color: rgb(255 255 255 / .35); color: #fff; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; list-style: none; padding: 0; margin: 16px 0 24px; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
+.steps li::before { content: counter(s); grid-row: span 2; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--accent); color: var(--accent-text); font-weight: 700; }
+.steps span { color: var(--muted); font-size: 13px; }
+.catalog { display: grid; grid-template-columns: 240px 1fr; gap: 24px; align-items: start; border-top: 1px solid var(--line); padding-top: 20px; }
+.catalog h2 { margin-top: 0; }
+.filters { position: sticky; top: 76px; display: grid; gap: 16px; }
+.filters div { display: flex; flex-wrap: wrap; gap: 6px; }
+.filters h3 { width: 100%; margin: 0; font-size: 13px; color: var(--muted); font-weight: 500; }
+.color { width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgb(128 128 128 / .5); }
+.color.on { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 760px) { .catalog, .steps { grid-template-columns: 1fr; } .filters { position: static; } .banner-text { padding: 90px 16px 0; } }
