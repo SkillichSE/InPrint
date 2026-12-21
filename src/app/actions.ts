@@ -46,8 +46,23 @@ export async function saveProfile(formData: FormData) {
   const name = str(formData.get("name"));
   const city = str(formData.get("city"));
   if (!name || !city) redirect("/cabinet?error=profile");
-  const { error } = await supabase.from("profiles").update({ name, city }).eq("id", id);
-  redirect(error ? "/cabinet?error=save" : "/cabinet?saved=1");
+  // update().select() tells us how many rows were really changed: RLS makes a blocked
+  // update succeed with 0 rows, and a missing profile row looks the same.
+  const { data: updated, error } = await supabase.from("profiles").update({ name, city }).eq("id", id).select("id");
+  if (error) {
+    console.error("saveProfile update failed", error);
+    redirect(`/cabinet?error=save&code=${encodeURIComponent(error.code ?? "unknown")}`);
+  }
+  if (!updated?.length) {
+    // No profile row yet (signup trigger missed it) — create it.
+    const { error: insertError } = await supabase.from("profiles").insert({ id, name, city });
+    if (insertError) {
+      console.error("saveProfile insert failed", insertError);
+      redirect(`/cabinet?error=save&code=${encodeURIComponent(insertError.code ?? "unknown")}`);
+    }
+  }
+  revalidatePath("/", "layout");
+  redirect("/cabinet?saved=1");
 }
 
 export async function savePrinter(formData: FormData) {

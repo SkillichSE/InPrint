@@ -13,7 +13,7 @@ const errors: Record<string, string> = {
   profile: "Укажите имя и город.", save: "Не удалось сохранить. Попробуйте ещё раз.",
 };
 
-export default async function Cabinet({ searchParams }: { searchParams: { saved?: string; error?: string } }) {
+export default async function Cabinet({ searchParams }: { searchParams: { saved?: string; error?: string; code?: string } }) {
   const supabase = createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect("/login");
@@ -29,7 +29,7 @@ export default async function Cabinet({ searchParams }: { searchParams: { saved?
     <>
       <h1>Кабинет</h1>
       {searchParams.saved && <p className="notice">Сохранено.</p>}
-      {searchParams.error && <p className="error">{errors[searchParams.error] ?? errors.save}</p>}
+      {searchParams.error && <p className="error">{errors[searchParams.error] ?? errors.save}{searchParams.code && ` (код: ${searchParams.code})`}</p>}
 
       <section className="panel">
         <h2 style={{ marginTop: 0 }}>Аккаунт</h2>
