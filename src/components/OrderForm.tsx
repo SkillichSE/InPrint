@@ -30,7 +30,6 @@ const TYPES = [
 const MAX_SIZE = 30 * 1024 * 1024;
 const DRAFT = "order_draft";
 
-/** Файл гостя переживает вход по почте: localStorage файлы не хранит, поэтому IndexedDB. */
 function fileStore<T>(run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> {
   return new Promise((resolve) => {
     try {
@@ -75,12 +74,11 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
   const [buffer, setBuffer] = useState<ArrayBuffer | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [busy, setBusy] = useState(false);
-  const [orphan, setOrphan] = useState<number | null>(null); // заказ создан, а файл не загрузился
+  const [orphan, setOrphan] = useState<number | null>(null);
   const [restored, setRestored] = useState(false);
   const touched = useRef(false);
   const set = (patch: Partial<Values>) => { touched.current = true; setV((old) => ({ ...old, ...patch })); };
 
-  // Восстанавливаем черновик. Явный выбор из адреса (печатник, тип, работа) важнее черновика.
   useEffect(() => {
     if (printerId || like) return;
     try {
@@ -106,7 +104,6 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
 
   const cities = [...new Set(printers.map((p) => p.city).filter(Boolean))].sort();
   const needsFile = v.type !== "prompt";
-  // Показываем только то, что реально есть у печатников выбранного города
   const stock = [...new Map(printers.filter((p) => !v.city || p.city === v.city).flatMap((p) => p.filaments).map((f) => [filamentKey(f), f])).values()];
   const materials = [...new Set(stock.map((f) => f.material))];
   const finishes = [...new Set(stock.filter((f) => f.material === v.material).map((f) => f.finish))];
@@ -117,7 +114,6 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
   const chosen = matches.find((p) => p.id === v.printer_id);
   const preview = shades.find((f) => f.name === v.colors[0])?.hex;
 
-  /** Смена материала или вида сбрасывает цвета, которых в новом наборе нет. */
   function choose(material: string, finish?: string) {
     const list = stock.filter((f) => f.material === material);
     const next = finish ?? (list.some((f) => f.finish === v.finish) ? v.finish : list[0]?.finish ?? v.finish);
@@ -221,7 +217,12 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
         {needsFile && file && buffer && (
           <>
             <ModelCanvas buffer={buffer} format={file.name.split(".").pop()!.toLowerCase()} color={preview} finish={v.finish} onStats={setStats} />
-            {stats && <p className="muted">{stats.x.toFixed(0)}×{stats.y.toFixed(0)}×{stats.z.toFixed(0)} мм{grams > 0 && `, примерно ${grams} г пластика`}{v.colors.length > 1 && ". Предпросмотр окрашен в первый выбранный цвет"}</p>}
+            {stats && (
+              <div className="metrics">
+                <div className="metric"><span>Размер, мм</span><b>{stats.x.toFixed(0)}×{stats.y.toFixed(0)}×{stats.z.toFixed(0)}</b></div>
+                {grams > 0 && <div className="metric main"><span>Вес пластика</span><b>≈ {grams} г</b></div>}
+              </div>
+            )}
           </>
         )}
         <label className="of-label">Количество, шт.
@@ -295,9 +296,10 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
 
       <footer className="of-footer">
         <label className="check"><input type="checkbox" checked={v.show_in_feed} onChange={(e) => set({ show_in_feed: e.target.checked })} /> Можно показать готовую работу в ленте</label>
+        {chosen && <div className="total"><span>{chosen.name}</span><b>{priceLine(chosen)}</b></div>}
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn" disabled={busy}>{busy ? "Отправляю…" : guest ? "Войти и отправить заказ" : "Отправить заказ"}</button>
-        <span className="muted">{chosen ? `${chosen.name} назовёт цену, вы подтвердите её перед печатью.` : "Цену назовёт печатник, оплата при получении."}</span>
+        <span className="muted">Точную цену назовёт печатник, вы подтвердите её перед печатью.</span>
       </footer>
     </form>
   );

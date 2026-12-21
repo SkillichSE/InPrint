@@ -3,15 +3,18 @@ import { LogOut, Store, ClipboardList, Heart, UserCog, PlusCircle } from "lucide
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions";
 import ThemeToggle from "./ThemeToggle";
-import { LogoMark } from "./Logo";
 
 export default async function Header() {
   const { data } = await createClient().auth.getUser();
-  const { data: me } = data.user ? await createClient().from("profiles").select("is_admin").eq("id", data.user.id).maybeSingle() : { data: null };
+  const { data: me } = data.user ? await createClient().from("profiles").select("is_admin, role").eq("id", data.user.id).maybeSingle() : { data: null };
+  const { data: own } = data.user ? await createClient().from("printers").select("id").eq("owner_id", data.user.id).maybeSingle() : { data: null };
+  const isPrinter = !!own || me?.role === "printer";
+  const order = { href: "/", label: "Заказать", icon: PlusCircle };
+  const catalog = { href: "/printers", label: "Печатники", icon: Store };
+  const orders = { href: "/orders", label: "Заказы", icon: ClipboardList };
+  const cabinet = { href: "/cabinet", label: isPrinter ? "Мой принтер" : "Профиль", icon: UserCog };
   const links = [
-    { href: "/", label: "Заказать", icon: PlusCircle },
-    { href: "/printers", label: "Печатники", icon: Store },
-    ...(data.user ? [{ href: "/orders", label: "Заказы", icon: ClipboardList }, { href: "/cabinet", label: "Кабинет", icon: UserCog }] : []),
+    ...(!data.user ? [order, catalog] : isPrinter ? [orders, cabinet, order, catalog] : [order, catalog, orders, cabinet]),
     ...(me?.is_admin ? [{ href: "/admin", label: "Модерация", icon: UserCog }] : []),
     { href: "/donate", label: "Поддержать", icon: Heart },
   ];
@@ -19,7 +22,7 @@ export default async function Header() {
     <>
       <header className="site-header">
         <div className="wrap header-row">
-          <Link href="/" className="logo"><LogoMark /><span className="logo-text">Mesh<span>Go</span></span></Link>
+          <Link href="/" className="logo"><span className="logo-text">Mesh<span>Go</span></span></Link>
           <nav className="nav">{links.map((l) => <Link key={l.href} href={l.href}>{l.label}</Link>)}</nav>
           <div className="header-actions">
             <ThemeToggle />

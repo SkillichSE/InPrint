@@ -15,7 +15,6 @@ async function user() {
 const str = (v: FormDataEntryValue | null) => String(v ?? "").trim();
 const num = (v: FormDataEntryValue | null, fallback: number) => (str(v) === "" || isNaN(Number(v)) ? fallback : Number(v));
 
-/** Отправляет письмо со ссылкой для входа. Профиль создаёт триггер в базе. */
 export async function signIn(formData: FormData) {
   const email = str(formData.get("email"));
   const name = str(formData.get("name"));
@@ -36,14 +35,12 @@ export async function signOut() {
   redirect("/");
 }
 
-/** Включает или выключает приём заказов. */
 export async function setAvailability(available: boolean) {
   const { supabase, id } = await user();
   await supabase.from("printers").update({ is_available: available }).eq("owner_id", id);
   revalidatePath("/", "layout");
 }
 
-/** Имя и город профиля. */
 export async function saveProfile(formData: FormData) {
   const { supabase, id } = await user();
   const name = str(formData.get("name"));
@@ -53,7 +50,6 @@ export async function saveProfile(formData: FormData) {
   redirect(error ? "/cabinet?error=save" : "/cabinet?saved=1");
 }
 
-/** Создаёт или обновляет профиль принтера и делает пользователя печатником. */
 export async function savePrinter(formData: FormData) {
   const { supabase, id } = await user();
   let raw: unknown = [];
@@ -63,7 +59,6 @@ export async function savePrinter(formData: FormData) {
     .filter((f) => f && (MATERIALS as readonly string[]).includes(f.material) && (FINISHES as readonly string[]).includes(f.finish)
       && /^#[0-9a-f]{6}$/i.test(f.hex) && String(f.name ?? "").trim())
     .map((f) => ({ material: f.material, finish: f.finish, hex: f.hex.toLowerCase(), name: String(f.name).trim().slice(0, 40), price: optional(f.price) }));
-  // Списки для фильтров каталога выводятся из склада
   const colors = [...new Set(filaments.map((f) => f.hex))];
   const materials = [...new Set(filaments.map((f) => f.material))];
   const prices = filaments.flatMap((f) => (f.price == null ? [] : [f.price]));
@@ -94,14 +89,12 @@ export async function savePrinter(formData: FormData) {
   redirect("/cabinet?saved=1");
 }
 
-/** Новый заказ выбранному печатнику. Возвращает номер, чтобы форма могла сразу загрузить файл. */
 export async function placeOrder(formData: FormData): Promise<{ id?: number }> {
   const { supabase, id } = await user();
   const type = ["3mf", "stl", "prompt"].includes(str(formData.get("type"))) ? str(formData.get("type")) : "stl";
   const description = str(formData.get("description"));
   const printer = str(formData.get("printer_id"));
   if (!printer || !description) return {};
-  // Цену считаем на сервере по ставкам печатника, а не берём из браузера
   const { data: p } = await supabase.from("printers").select("*").eq("id", printer).maybeSingle<Printer>();
   if (!p) return {};
   const colors = formData.getAll("colors").map(String).filter(Boolean);
@@ -127,7 +120,6 @@ const NEXT: Record<string, string> = {
   handed: "handed_over", cancel: "cancelled", noshow: "no_show", dispute: "disputed",
 };
 
-/** Переход статуса. Кто и что может, решает триггер guard_order в базе. */
 export async function orderAction(formData: FormData) {
   const { supabase, id: uid } = await user();
   const orderId = Number(formData.get("order_id"));

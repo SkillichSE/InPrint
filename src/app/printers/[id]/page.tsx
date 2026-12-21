@@ -31,14 +31,18 @@ export default async function PrinterPage({ params }: { params: { id: string } }
             {printer.has_ams && <span className="badge">AMS</span>}
             {average && <span className="rating"><Star size={14} fill="currentColor" />{average.toFixed(1)}</span>}
           </p>
+          <div className="metrics">
+            <div className="metric main"><span>Грамм пластика</span><b>{printer.price_per_gram != null ? `от ${printer.price_per_gram} ₸` : "в чате"}</b></div>
+            {printer.price_per_hour != null && <div className="metric"><span>Час печати</span><b>{printer.price_per_hour} ₸</b></div>}
+            {printer.start_fee != null && <div className="metric"><span>Запуск</span><b>{printer.start_fee} ₸</b></div>}
+            {printer.has_ams && printer.color_fee != null && <div className="metric"><span>Доп. цвет</span><b>{printer.color_fee} ₸</b></div>}
+          </div>
           <dl className="facts">
             <dt>Стол</dt><dd>{printer.bed_x}×{printer.bed_y}×{printer.bed_z} мм</dd>
-            <dt>Материалы</dt><dd>{printer.materials.join(", ")}</dd>
             <dt>Филамент</dt><dd><ul className="stock plain">{filamentsOf(printer).map((f) => (
               <li key={f.material + f.finish + f.name}><i className="swatch-dot" style={{ background: swatch(f.hex, f.finish) }} />
                 {f.name}, {f.material}, {f.finish.toLowerCase()}{f.price != null && ` — ${f.price} ₸/г`}</li>
             ))}</ul></dd>
-            <dt>Цена</dt><dd>{printer.price_per_gram != null ? `от ${printer.price_per_gram} ₸ за грамм` : "по договорённости"}{printer.start_fee != null && `, запуск ${printer.start_fee} ₸`}{printer.has_ams && printer.color_fee != null && `, доп. цвет ${printer.color_fee} ₸`}{printer.price_per_hour != null && `, ${printer.price_per_hour} ₸ за час`}</dd>
             <dt>Город</dt><dd>{printer.profiles?.city}</dd>
             {(printer.district || printer.pickup_address) && (<><dt>Самовывоз</dt><dd>{[printer.district, printer.pickup_address].filter(Boolean).join(", ")}</dd></>)}
           </dl>

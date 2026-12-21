@@ -8,9 +8,8 @@ export default function Donate() {
         {url ? (
           <p><a className="btn" href={url} target="_blank" rel="noopener noreferrer">Поддержать через Kaspi</a></p>
         ) : (
-          <div className="qr">Kaspi QR или ссылка появятся здесь</div>
+          <p><strong>Донаты скоро заработают.</strong></p>
         )}
-        <p className="muted">Адрес для доната задаётся переменной NEXT_PUBLIC_KASPI_URL.</p>
       </div>
     </div>
   );

@@ -5,7 +5,6 @@ import PrinterCard from "@/components/PrinterCard";
 
 type Search = { q?: string; all?: string; ams?: string; material?: string; color?: string; bed?: string; city?: string };
 
-/** Ссылка-фильтр: повторное нажатие снимает фильтр. Состояние живёт в адресе. */
 function chipHref(current: Search, key: keyof Search, value: string) {
   const next = { ...current } as Record<string, string | undefined>;
   next[key] = next[key] === value ? undefined : value;

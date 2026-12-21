@@ -14,24 +14,16 @@ export default async function Home({ searchParams }: { searchParams: OrderParams
         <video src={`${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/hero.mp4`} autoPlay loop muted playsInline />
         <div className="banner-text">
           <h1>Напечатаем вашу модель рядом с вами</h1>
-          <p>Оплата печатнику на месте, без комиссии.</p>
+          <p>Цена и срок в чате, оплата печатнику при получении, без комиссии.</p>
           <div className="hero">
             <Link href="#order" className="btn">Загрузить модель</Link>
-            <Link href="/?type=prompt#order" className="btn ghost">Заказать моделирование</Link>
           </div>
         </div>
       </section>
 
-      <ol className="steps">
-        <li><strong>Загрузите модель</strong><span>Или опишите, что нужно смоделировать</span></li>
-        <li><strong>Договоритесь в чате</strong><span>Цена, цвет, материал и срок</span></li>
-        <li><strong>Заберите изделие</strong><span>И заплатите при получении</span></li>
-      </ol>
-
       {searchParams.reported && <p className="notice">Жалоба отправлена.</p>}
 
       <section id="order" className="order-wrap">
-        <h2>Оформить заказ</h2>
         <OrderSection params={searchParams} />
       </section>
 

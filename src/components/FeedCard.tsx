@@ -5,7 +5,6 @@ import type { FeedItem } from "@/lib/types";
 import ColorDots from "./ColorDots";
 import { PrinterGlyph } from "./Logo";
 
-/** Карточка ленты: фото, название, печатник, материал, цвета, примерная цена, «Заказать такое же», жалоба. */
 export default function FeedCard({ item }: { item: FeedItem }) {
   const src = photoUrl(item.photo_key);
   return (

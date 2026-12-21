@@ -3,10 +3,9 @@ import { randomUUID } from "crypto";
 import { createClient } from "@/lib/supabase/server";
 import { presignPut } from "@/lib/r2";
 
-const MAX_MODEL = 30 * 1024 * 1024; // 30 МБ, как в ТЗ
-const MAX_PHOTO = 1024 * 1024;      // фото уже сжато в браузере до 100–300 КБ
+const MAX_MODEL = 30 * 1024 * 1024;
+const MAX_PHOTO = 1024 * 1024;
 
-/** Проверяет права, записывает файл в базу и отдаёт ссылку на загрузку в R2. */
 export async function POST(request: Request) {
   const supabase = createClient();
   const { data: auth } = await supabase.auth.getUser();

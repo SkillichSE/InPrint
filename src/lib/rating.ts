@@ -1,6 +1,5 @@
 export type Rating = { average: number; count: number };
 
-/** Средняя оценка по каждому пользователю из плоского списка отзывов. */
 export function ratingsByUser(rows: { about_id: string; rating: number }[]): Map<string, Rating> {
   const sums = new Map<string, { total: number; count: number }>();
   for (const { about_id, rating } of rows) {

@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { deleteObject } from "@/lib/r2";
 
-/** Ежедневная очистка: удаляет из R2 и из базы файлы, у которых вышел срок хранения (delete_after).
- *  Фото, которые показываются в ленте, не трогаем. Вызывается Vercel Cron с заголовком Authorization. */
 export async function GET(request: Request) {
   if (request.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });

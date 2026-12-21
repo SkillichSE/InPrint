@@ -6,15 +6,12 @@ export const FINISHES = [
   "Обычный", "Матовый", "Шёлк", "Прозрачный", "С блёстками", "Мрамор", "Под дерево", "Карбон", "Светящийся",
 ] as const;
 
-/** Плотность, г/см³ — нужна для прикидки веса по объёму модели. */
 const DENSITY: Record<string, number> = { PLA: 1.24, PETG: 1.27, ABS: 1.04, ASA: 1.07, TPU: 1.21, PA: 1.14, PC: 1.2 };
-/** Грубая доля пластика в объёме (стенки + заполнение ~15 %). Точный вес даёт только слайсер. */
 const FILL = 0.4;
 export const gramsFor = (cm3: number, material: string) => Math.max(1, Math.round(cm3 * (DENSITY[material] ?? 1.2) * FILL));
 
 export const filamentKey = (f: Filament) => `${f.material}|${f.finish}|${f.hex}|${f.name}`;
 
-/** Склад печатника. У старых анкет склада нет, поэтому собираем его из материалов и цветов. */
 export function filamentsOf(p: Pick<Printer, "filaments" | "materials" | "colors" | "price_per_gram">): Filament[] {
   if (p.filaments?.length) return p.filaments;
   return p.materials.flatMap((material) => p.colors.map((hex) => ({
@@ -24,7 +21,6 @@ export function filamentsOf(p: Pick<Printer, "filaments" | "materials" | "colors
 
 export type Rates = { filaments: Filament[]; startFee: number | null; colorFee: number | null; amsSlots: number };
 
-/** Ориентировочная цена: пластик + запуск + доплата за каждый цвет сверх первого. Часы печати не входят. */
 export function estimate(r: Rates, material: string, finish: string, colors: string[], grams: number): number | null {
   const picked = colors.map((n) => r.filaments.find((f) => f.material === material && f.finish === finish && f.name === n));
   if (!picked.length || picked.some((f) => !f || f.price == null)) return null;
@@ -32,7 +28,6 @@ export function estimate(r: Rates, material: string, finish: string, colors: str
   return Math.round(perGram * grams + (r.startFee ?? 0) + (r.colorFee ?? 0) * (colors.length - 1));
 }
 
-/** CSS-образец: по нему видно не только цвет, но и фактуру. */
 export function swatch(hex: string, finish: string): string {
   const c = /^#[0-9a-f]{6}$/i.test(hex) ? hex : "#888888";
   switch (finish) {

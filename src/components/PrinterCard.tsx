@@ -18,6 +18,7 @@ export default function PrinterCard({ printer, rating }: { printer: Printer; rat
         <strong>{printer.profiles?.name ?? "Печатник"}{activeBoosts(printer).map((k) => <span key={k} className="badge badge-accent">{BOOST_LABEL[k]}</span>)}</strong>
         <span className="muted">{printer.model}, стол {printer.bed_x}×{printer.bed_y} мм</span>
         <ColorDots colors={printer.colors} />
+        <b className="money">{printer.price_per_gram != null ? `от ${printer.price_per_gram} ₸/г` : "Цена в чате"}</b>
         <div className="card-meta">
           <span className={printer.is_available ? "status on" : "status"}>
             {printer.is_available ? "Принимает заказы" : "Занят"}

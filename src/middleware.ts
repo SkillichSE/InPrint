@@ -1,7 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-/** Обновляет сессию Supabase на каждом запросе и закрывает кабинет от гостей. */
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
 

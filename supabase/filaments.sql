@@ -1,4 +1,3 @@
--- Выполнить в Supabase → SQL Editor до выкладки кода.
 alter table printers
   add column if not exists filaments jsonb not null default '[]',
   add column if not exists start_fee numeric,

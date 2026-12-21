@@ -64,16 +64,17 @@ export default async function OrderPage({ params, searchParams }: { params: { id
 
       <div className="two">
         <section className="panel">
+          <div className="metrics">
+            <div className="metric main"><span>{order.price != null ? "Цена" : "Расчёт без часов печати"}</span><b>{order.price != null ? `${order.price} ₸` : order.estimate != null ? `≈ ${order.estimate} ₸` : "ждём"}</b></div>
+            <div className="metric"><span>Срок</span><b>{fmt(order.deadline) || "любой"}</b></div>
+            {order.grams != null && <div className="metric"><span>Пластик</span><b>≈ {order.grams} г</b></div>}
+          </div>
           <dl className="facts">
-            <dt>Заказчик</dt><dd>{order.customer?.name}</dd>
-            <dt>Печатник</dt><dd>{order.printers ? `${order.printers.profiles?.name}, ${order.printers.model}` : "не выбран"}</dd>
-            <dt>Тип</dt><dd>{{ "3mf": "Готов к печати (3MF)", stl: "Нужна подготовка (STL)", prompt: "Без модели, по описанию" }[order.type]}</dd>
-            <dt>Цвет, материал</dt><dd>{order.color}, {order.material}{order.finish && `, ${order.finish.toLowerCase()}`}</dd>
-            {order.estimate != null && <><dt>Расчёт</dt><dd>≈ {order.estimate} ₸ ({order.grams} г, без часов печати)</dd></>}
-            <dt>Срок</dt><dd>{fmt(order.deadline) || "не указан"}</dd>
-            <dt>Город</dt><dd>{order.city}</dd>
-            <dt>Цена</dt><dd>{order.price != null ? `${order.price} ₸` : "ещё не названа"}</dd>
-            {s !== "created" && order.printers?.pickup_address && <><dt>Самовывоз</dt><dd>{order.printers.pickup_address}</dd></>}
+            {!isCustomer && <><dt>Заказчик</dt><dd>{order.customer?.name}</dd></>}
+            {!isPrinter && <><dt>Печатник</dt><dd>{order.printers ? `${order.printers.profiles?.name}, ${order.printers.model}` : "не выбран"}</dd></>}
+            <dt>Пластик</dt><dd>{order.material}{order.finish && `, ${order.finish.toLowerCase()}`}, {order.color}</dd>
+            {order.type === "prompt" && <><dt>Модель</dt><dd>нужно смоделировать</dd></>}
+            {isCustomer && s !== "created" && order.printers?.pickup_address && <><dt>Самовывоз</dt><dd>{order.printers.pickup_address}</dd></>}
           </dl>
           <p>{order.description}</p>
           {isPrinter && s === "created" && order.customer?.is_unreliable && (
@@ -82,7 +83,7 @@ export default async function OrderPage({ params, searchParams }: { params: { id
         </section>
 
         <section className="panel">
-          <h2>Действия</h2>
+          <h2>Что дальше</h2>
           <div className="actions">
             {isPrinter && s === "created" && (
               <form action={orderAction}>
@@ -150,7 +151,7 @@ export default async function OrderPage({ params, searchParams }: { params: { id
 
       <form action={report} className="actions">
         <input type="hidden" name="kind" value="order" /><input type="hidden" name="target" value={order.id} />
-        <button className="btn ghost" name="reason" value="Жалоба на заказ">Пожаловаться на заказ</button>
+        <button className="linkbtn" name="reason" value="Жалоба на заказ">Пожаловаться на заказ</button>
       </form>
     </>
   );

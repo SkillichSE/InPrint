@@ -7,7 +7,6 @@ const errors: Record<string, string> = {
   db: "Загрузка сейчас недоступна для этого заказа.", auth: "Войдите в аккаунт.",
 };
 
-/** Сжимает фото до 1280 px по длинной стороне и переводит в WebP (≈100–300 КБ). */
 async function compress(file: File): Promise<Blob> {
   const bmp = await createImageBitmap(file);
   const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));

@@ -3,7 +3,6 @@ import { useState } from "react";
 import Uploader from "./Uploader";
 import { MATERIALS } from "@/lib/types";
 
-/** Работа в портфолио: печатник подтверждает, что печатал сам, и указывает автора модели и лицензию. */
 export default function PortfolioForm() {
   const [m, setM] = useState({ title: "", model_author: "", license: "CC0", material: "PLA", own_work: false });
   return (

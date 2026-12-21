@@ -6,7 +6,6 @@ import { filamentsOf } from "@/lib/filament";
 
 export type OrderParams = { printer?: string; type?: string; like?: string };
 
-/** Загружает свободных печатников и отдаёт форме только то, что ей нужно. */
 export default async function OrderSection({ params }: { params: OrderParams }) {
   const supabase = createClient();
   const { data: auth } = await supabase.auth.getUser();
@@ -24,7 +23,6 @@ export default async function OrderSection({ params }: { params: OrderParams }) 
       : Promise.resolve({ data: null }),
   ]);
   const ratings = new Map((ratingRows ?? []).map((r) => [r.about_id as string, { average: r.average as number, count: r.count as number }]));
-  // Платное продвижение поднимает печатника в списке
   const rank = (p: Printer) => (activeBoosts(p).includes("pinned") ? 2 : activeBoosts(p).includes("top") ? 1 : 0);
   const options = (printers ?? []).sort((a, b) => rank(b) - rank(a)).map((p) => ({
     id: p.id, name: p.profiles?.name ?? "Печатник", model: p.model, city: p.profiles?.city ?? "",

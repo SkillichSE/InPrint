@@ -4,7 +4,6 @@ import ModelCanvas, { type Stats } from "./ModelCanvas";
 
 type Bed = { x: number; y: number; z: number } | null;
 
-/** Модель из заказа: скачивает файл и проверяет, влезает ли он на стол принтера. */
 export default function ModelViewer({ fileId, format, bed }: { fileId: number; format: string; bed: Bed }) {
   const [buffer, setBuffer] = useState<ArrayBuffer | null>(null);
   const [size, setSize] = useState<Stats | null>(null);
@@ -21,7 +20,6 @@ export default function ModelViewer({ fileId, format, bed }: { fileId: number; f
     })();
   }, [fileId]);
 
-  // Допускаем поворот модели вокруг вертикальной оси
   const fits = size && bed
     ? size.z <= bed.z && ((size.x <= bed.x && size.y <= bed.y) || (size.x <= bed.y && size.y <= bed.x))
     : null;

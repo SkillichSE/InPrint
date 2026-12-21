@@ -14,7 +14,6 @@ const LOOK: Record<string, Partial<T.MeshPhysicalMaterialParameters>> = {
   "Карбон": { roughness: 0.8, metalness: 0.3 },
 };
 
-/** 3D-предпросмотр: модель «печатается» снизу вверх, потом медленно вращается. Работает и с локальным файлом. */
 export default function ModelCanvas({ buffer, format, color = "#24b47e", finish = "Обычный", bed, onStats }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const paint = useRef<(c: string, f: string) => void>(() => {});
@@ -45,7 +44,6 @@ export default function ModelCanvas({ buffer, format, color = "#24b47e", finish 
         if (dead || !box.current) return;
         model.updateMatrixWorld(true);
 
-        // Объём замкнутой сетки: сумма знаковых объёмов тетраэдров
         let volume = 0;
         const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
         const meshes: T.Mesh[] = [];
