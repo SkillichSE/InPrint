@@ -22,11 +22,6 @@ type Props = {
   like?: { title: string | null; material: string | null; printer_id: string | null } | null;
 };
 
-const TYPES = [
-  { value: "stl", title: "Есть модель STL", hint: "Печатник подготовит к печати" },
-  { value: "3mf", title: "Есть файл 3MF", hint: "Уже готов к печати" },
-  { value: "prompt", title: "Нет модели", hint: "Сделаем по описанию" },
-];
 const MAX_SIZE = 30 * 1024 * 1024;
 const DRAFT = "order_draft";
 
@@ -181,7 +176,7 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
 
   if (orphan) {
     return (
-      <div className="panel of">
+      <div className="panel narrow">
         <p className="error">Заказ № {orphan} создан, но файл не загрузился.</p>
         <Link href={`/orders/${orphan}`} className="btn">Открыть заказ и прикрепить файл</Link>
       </div>
@@ -192,16 +187,9 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
     <form onSubmit={submit} className="panel of" noValidate>
       {restored && <p className="notice">Вернули то, что вы заполняли. Проверьте и отправьте.</p>}
 
+      <div className="of-col">
       <section>
         <h3><b>1</b>Что печатаем</h3>
-        <div className="of-types">
-          {TYPES.map((t) => (
-            <label key={t.value} className="of-option">
-              <input type="radio" name="type" checked={v.type === t.value} onChange={() => set({ type: t.value })} />
-              <strong>{t.title}</strong><span className="muted">{t.hint}</span>
-            </label>
-          ))}
-        </div>
         {needsFile && (file ? (
           <div className="of-file">
             <span>{file.name} <span className="muted">{(file.size / 1024 / 1024).toFixed(1)} МБ</span></span>
@@ -225,6 +213,9 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
             )}
           </>
         )}
+        <button type="button" className="linkbtn of-toggle" onClick={() => set({ type: needsFile ? "prompt" : "stl" })}>
+          {needsFile ? "Нет модели? Опишу словами" : "← У меня есть файл модели"}
+        </button>
         <label className="of-label">Количество, шт.
           <input type="number" min={1} max={500} value={v.quantity} onChange={(e) => set({ quantity: Math.min(500, Math.max(1, Math.round(Number(e.target.value)) || 1)) })} />
         </label>
@@ -269,6 +260,9 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
         </div>
       </section>
 
+      </div>
+
+      <div className="of-col of-right">
       <section>
         <h3><b>3</b>Печатник</h3>
         {matches.length ? (
@@ -301,6 +295,7 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
         <button className={busy ? "btn busy" : "btn"} disabled={busy}>{busy ? "Отправляю…" : guest ? "Войти и отправить заказ" : "Отправить заказ"}</button>
         <span className="muted">Точную цену назовёт печатник, вы подтвердите её перед печатью.</span>
       </footer>
+      </div>
     </form>
   );
 }

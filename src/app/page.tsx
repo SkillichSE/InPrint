@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import type { FeedItem } from "@/lib/types";
 import FeedCard from "@/components/FeedCard";
@@ -15,9 +14,6 @@ export default async function Home({ searchParams }: { searchParams: OrderParams
         <div className="banner-text">
           <h1>Напечатаем вашу модель рядом с вами</h1>
           <p>Цена и срок в чате, оплата печатнику при получении, без комиссии.</p>
-          <div className="hero">
-            <Link href="#order" className="btn">Загрузить модель</Link>
-          </div>
         </div>
       </section>
 
