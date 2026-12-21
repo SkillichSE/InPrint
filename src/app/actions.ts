@@ -3,7 +3,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { MATERIALS, COLORS } from "@/lib/types";
+import { MATERIALS, type Printer } from "@/lib/types";
+import { FINISHES, estimate, filamentsOf, type Filament } from "@/lib/filament";
 
 async function user() {
   const supabase = createClient();
@@ -55,18 +56,30 @@ export async function saveProfile(formData: FormData) {
 /** Создаёт или обновляет профиль принтера и делает пользователя печатником. */
 export async function savePrinter(formData: FormData) {
   const { supabase, id } = await user();
-  const known = COLORS.map((c) => c.hex as string);
-  const colors = formData.getAll("colors").map(String).filter((c) => known.includes(c));
-  const materials = formData.getAll("materials").map(String).filter((m) => (MATERIALS as readonly string[]).includes(m));
+  let raw: unknown = [];
+  try { raw = JSON.parse(str(formData.get("filaments")) || "[]"); } catch {}
+  const optional = (v: unknown) => (v == null || v === "" || !(Number(v) >= 0) ? null : Number(v));
+  const filaments: Filament[] = (Array.isArray(raw) ? raw : []).slice(0, 100)
+    .filter((f) => f && (MATERIALS as readonly string[]).includes(f.material) && (FINISHES as readonly string[]).includes(f.finish)
+      && /^#[0-9a-f]{6}$/i.test(f.hex) && String(f.name ?? "").trim())
+    .map((f) => ({ material: f.material, finish: f.finish, hex: f.hex.toLowerCase(), name: String(f.name).trim().slice(0, 40), price: optional(f.price) }));
+  // Списки для фильтров каталога выводятся из склада
+  const colors = [...new Set(filaments.map((f) => f.hex))];
+  const materials = [...new Set(filaments.map((f) => f.material))];
+  const prices = filaments.flatMap((f) => (f.price == null ? [] : [f.price]));
   const model = str(formData.get("model"));
-  if (!model || !colors.length || !materials.length) redirect("/cabinet?error=fields");
+  if (!model || !filaments.length) redirect("/cabinet?error=fields");
 
   const fields = {
     model, has_ams: formData.get("has_ams") === "on",
     bed_x: num(formData.get("bed_x"), 256), bed_y: num(formData.get("bed_y"), 256), bed_z: num(formData.get("bed_z"), 256),
     materials, colors,
-    price_per_gram: formData.get("price_per_gram") === "" ? null : num(formData.get("price_per_gram"), 0),
-    price_per_hour: formData.get("price_per_hour") === "" ? null : num(formData.get("price_per_hour"), 0),
+    filaments,
+    price_per_gram: prices.length ? Math.min(...prices) : null,
+    price_per_hour: optional(formData.get("price_per_hour")),
+    start_fee: optional(formData.get("start_fee")),
+    color_fee: optional(formData.get("color_fee")),
+    ams_slots: Math.min(16, Math.max(2, Math.round(num(formData.get("ams_slots"), 4)))),
     district: str(formData.get("district")) || null,
     pickup_address: str(formData.get("pickup_address")) || null,
     allow_feed: formData.get("allow_feed") === "on",
@@ -88,9 +101,21 @@ export async function placeOrder(formData: FormData): Promise<{ id?: number }> {
   const description = str(formData.get("description"));
   const printer = str(formData.get("printer_id"));
   if (!printer || !description) return {};
+  // Цену считаем на сервере по ставкам печатника, а не берём из браузера
+  const { data: p } = await supabase.from("printers").select("*").eq("id", printer).maybeSingle<Printer>();
+  if (!p) return {};
+  const colors = formData.getAll("colors").map(String).filter(Boolean);
+  const material = str(formData.get("material"));
+  const finish = str(formData.get("finish"));
+  const stock = filamentsOf(p);
+  const available = colors.every((c) => stock.some((f) => f.material === material && f.finish === finish && f.name === c));
+  if (!colors.length || !available || (colors.length > 1 && (!p.has_ams || colors.length > (p.ams_slots ?? 4)))) return {};
+  const grams = num(formData.get("grams"), 0) > 0 ? num(formData.get("grams"), 0) : null;
+  const rates = { filaments: stock, startFee: p.start_fee ?? null, colorFee: p.color_fee ?? null, amsSlots: p.ams_slots ?? 4 };
   const { data } = await supabase.from("orders").insert({
     customer_id: id, printer_id: printer, type, description,
-    color: str(formData.get("color")) || null, material: str(formData.get("material")) || null,
+    color: colors.join(" + "), material, finish, grams,
+    estimate: grams ? estimate(rates, material, finish, colors, grams) : null,
     deadline: str(formData.get("deadline")) || null, city: str(formData.get("city")) || null,
     show_in_feed: formData.get("show_in_feed") === "on",
   }).select("id").single();

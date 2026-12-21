@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { BOOST_LABEL, activeBoosts, type Printer } from "@/lib/types";
 import { photoUrl } from "@/lib/r2";
 import OrderForm from "./OrderForm";
+import { filamentsOf } from "@/lib/filament";
 
 export type OrderParams = { printer?: string; type?: string; like?: string };
 
@@ -28,7 +29,8 @@ export default async function OrderSection({ params }: { params: OrderParams }) 
   const options = (printers ?? []).sort((a, b) => rank(b) - rank(a)).map((p) => ({
     id: p.id, name: p.profiles?.name ?? "Печатник", model: p.model, city: p.profiles?.city ?? "",
     photo: photoUrl(p.photo_key), badges: activeBoosts(p).map((k) => BOOST_LABEL[k]),
-    materials: p.materials, colors: p.colors, price: p.price_per_gram, rating: ratings.get(p.owner_id) ?? null,
+    filaments: filamentsOf(p), amsSlots: p.has_ams ? p.ams_slots ?? 4 : 1,
+    startFee: p.start_fee ?? null, colorFee: p.color_fee ?? null, hourFee: p.price_per_hour, rating: ratings.get(p.owner_id) ?? null,
   }));
   const type = ["stl", "3mf", "prompt"].includes(params.type ?? "") ? params.type : undefined;
 

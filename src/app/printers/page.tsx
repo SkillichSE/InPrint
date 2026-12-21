@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { COLORS, activeBoosts, type Printer } from "@/lib/types";
+import { COLORS, MATERIALS, activeBoosts, type Printer } from "@/lib/types";
 import PrinterCard from "@/components/PrinterCard";
 
 type Search = { q?: string; all?: string; ams?: string; material?: string; color?: string; bed?: string; city?: string };
@@ -50,7 +50,7 @@ export default async function Printers({ searchParams }: { searchParams: Search 
         <aside className="filters">
           <div>{chip("all", "1", "Включая занятых")}</div>
           {!!cityList.length && <div><h3>Город</h3>{cityList.map((c) => chip("city", c, c))}</div>}
-          <div><h3>Материал</h3>{["PLA", "PETG", "ABS", "TPU"].map((m) => chip("material", m, m))}</div>
+          <div><h3>Материал</h3>{MATERIALS.map((m) => chip("material", m, m))}</div>
           <div>
             <h3>Цвет</h3>
             {COLORS.map((c) => (

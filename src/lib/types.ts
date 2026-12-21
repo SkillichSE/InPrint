@@ -3,6 +3,10 @@ export type Printer = {
   owner_id: string;
   model: string;
   has_ams: boolean;
+  ams_slots?: number;
+  start_fee?: number | null;
+  color_fee?: number | null;
+  filaments?: { material: string; finish: string; hex: string; name: string; price: number | null }[];
   bed_x: number;
   bed_y: number;
   bed_z: number;
@@ -27,7 +31,7 @@ export type Review = {
   profiles: { name: string } | null;
 };
 
-export const MATERIALS = ["PLA", "PETG", "ABS", "TPU"] as const;
+export const MATERIALS = ["PLA", "PETG", "ABS", "ASA", "TPU", "PA", "PC"] as const;
 
 export const COLORS = [
   { hex: "#111111", name: "Чёрный" }, { hex: "#ffffff", name: "Белый" }, { hex: "#8a8f98", name: "Серый" },
@@ -44,7 +48,7 @@ export const FLOW = ["created", "accepted", "confirmed", "printing", "ready", "h
 
 export type Order = {
   id: number; customer_id: string; printer_id: string | null; type: "3mf" | "stl" | "prompt";
-  description: string | null; color: string | null; material: string | null; deadline: string | null;
+  description: string | null; finish?: string | null; grams?: number | null; estimate?: number | null; color: string | null; material: string | null; deadline: string | null;
   city: string | null; price: number | null; status: string; created_at: string;
   confirmed_at: string | null; ready_at: string | null;
   printers: { model: string; owner_id: string; pickup_address: string | null; bed_x: number; bed_y: number; bed_z: number; profiles: { name: string } | null } | null;

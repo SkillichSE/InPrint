@@ -68,7 +68,8 @@ export default async function OrderPage({ params, searchParams }: { params: { id
             <dt>Заказчик</dt><dd>{order.customer?.name}</dd>
             <dt>Печатник</dt><dd>{order.printers ? `${order.printers.profiles?.name}, ${order.printers.model}` : "не выбран"}</dd>
             <dt>Тип</dt><dd>{{ "3mf": "Готов к печати (3MF)", stl: "Нужна подготовка (STL)", prompt: "Без модели, по описанию" }[order.type]}</dd>
-            <dt>Цвет, материал</dt><dd>{order.color}, {order.material}</dd>
+            <dt>Цвет, материал</dt><dd>{order.color}, {order.material}{order.finish && `, ${order.finish.toLowerCase()}`}</dd>
+            {order.estimate != null && <><dt>Расчёт</dt><dd>≈ {order.estimate} ₸ ({order.grams} г, без часов печати)</dd></>}
             <dt>Срок</dt><dd>{fmt(order.deadline) || "не указан"}</dd>
             <dt>Город</dt><dd>{order.city}</dd>
             <dt>Цена</dt><dd>{order.price != null ? `${order.price} ₸` : "ещё не названа"}</dd>
@@ -86,7 +87,7 @@ export default async function OrderPage({ params, searchParams }: { params: { id
             {isPrinter && s === "created" && (
               <form action={orderAction}>
                 <input type="hidden" name="order_id" value={order.id} />
-                <label>Цена, ₸<input name="price" type="number" min={1} required /></label>
+                <label>Цена, ₸<input name="price" type="number" min={1} required defaultValue={order.estimate ?? undefined} /></label>
                 <button className="btn" name="action" value="accept">Принять заказ</button>
               </form>
             )}

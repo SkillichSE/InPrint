@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { LogOut, Search, Store, ClipboardList, Heart, UserCog, PlusCircle } from "lucide-react";
+import { LogOut, Store, ClipboardList, Heart, UserCog, PlusCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions";
 import ThemeToggle from "./ThemeToggle";
+import { LogoMark } from "./Logo";
 
 export default async function Header() {
   const { data } = await createClient().auth.getUser();
@@ -18,10 +19,7 @@ export default async function Header() {
     <>
       <header className="site-header">
         <div className="wrap header-row">
-          <form action="/printers" className="header-search" role="search">
-            <Search size={16} />
-            <input name="q" placeholder="Поиск: имя, принтер, район" aria-label="Поиск" />
-          </form>
+          <Link href="/" className="logo"><LogoMark /><span className="logo-text">Mesh<span>Go</span></span></Link>
           <nav className="nav">{links.map((l) => <Link key={l.href} href={l.href}>{l.label}</Link>)}</nav>
           <div className="header-actions">
             <ThemeToggle />

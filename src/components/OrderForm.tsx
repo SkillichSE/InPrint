@@ -4,14 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Star, Upload, X } from "lucide-react";
 import { placeOrder } from "@/app/actions";
-import { COLORS, MATERIALS } from "@/lib/types";
+import { estimate, filamentKey, gramsFor, swatch, type Filament } from "@/lib/filament";
+import ModelCanvas, { type Stats } from "./ModelCanvas";
 import { PrinterGlyph } from "./Logo";
 
 export type PrinterOption = {
   id: string; name: string; model: string; city: string; photo: string | null; badges: string[];
-  materials: string[]; colors: string[]; price: number | null; rating: { average: number; count: number } | null;
+  filaments: Filament[]; amsSlots: number; startFee: number | null; colorFee: number | null; hourFee: number | null; rating: { average: number; count: number } | null;
 };
-type Values = { type: string; description: string; color: string; material: string; deadline: string; city: string; printer_id: string; show_in_feed: boolean };
+type Values = { type: string; description: string; colors: string[]; finish: string; material: string; quantity: number; deadline: string; city: string; printer_id: string; show_in_feed: boolean };
 type Props = {
   printers: PrinterOption[];
   guest?: boolean;
@@ -62,12 +63,17 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
   const [v, setV] = useState<Values>({
     type: type ?? "stl",
     description: like ? `Хочу такое же, как в работе «${like.title}». ` : "",
-    color: COLORS.find((c) => preset?.colors.includes(c.hex))?.name ?? COLORS[0].name,
-    material: like?.material ?? preset?.materials[0] ?? "PLA",
+    ...(() => {
+      const all = (preset ? [preset] : printers).flatMap((p) => p.filaments);
+      const f = all.find((x) => x.material === like?.material) ?? all[0];
+      return { material: f?.material ?? "PLA", finish: f?.finish ?? "Обычный", colors: f ? [f.name] : [] };
+    })(), quantity: 1,
     deadline: "", city: preset?.city ?? city ?? "", printer_id: preset?.id ?? "", show_in_feed: false,
   });
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState("");
+  const [buffer, setBuffer] = useState<ArrayBuffer | null>(null);
+  const [stats, setStats] = useState<Stats | null>(null);
   const [busy, setBusy] = useState(false);
   const [orphan, setOrphan] = useState<number | null>(null); // заказ создан, а файл не загрузился
   const [restored, setRestored] = useState(false);
@@ -91,11 +97,38 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
     try { localStorage.setItem(DRAFT, JSON.stringify(v)); } catch {}
   }, [v]);
 
+  useEffect(() => {
+    let dead = false;
+    setBuffer(null); setStats(null);
+    file?.arrayBuffer().then((b) => !dead && setBuffer(b));
+    return () => { dead = true; };
+  }, [file]);
+
   const cities = [...new Set(printers.map((p) => p.city).filter(Boolean))].sort();
-  const hex = COLORS.find((c) => c.name === v.color)?.hex ?? "";
-  const matches = printers.filter((p) => p.colors.includes(hex) && p.materials.includes(v.material) && (!v.city || p.city === v.city));
-  const chosen = matches.find((p) => p.id === v.printer_id);
   const needsFile = v.type !== "prompt";
+  // Показываем только то, что реально есть у печатников выбранного города
+  const stock = [...new Map(printers.filter((p) => !v.city || p.city === v.city).flatMap((p) => p.filaments).map((f) => [filamentKey(f), f])).values()];
+  const materials = [...new Set(stock.map((f) => f.material))];
+  const finishes = [...new Set(stock.filter((f) => f.material === v.material).map((f) => f.finish))];
+  const shades = [...new Map(stock.filter((f) => f.material === v.material && f.finish === v.finish).map((f) => [f.name, f])).values()];
+  const grams = needsFile && stats && stats.cm3 > 0 ? gramsFor(stats.cm3, v.material) * v.quantity : 0;
+  const matches = printers.filter((p) => (!v.city || p.city === v.city) && v.colors.length > 0 && v.colors.length <= p.amsSlots &&
+    v.colors.every((c) => p.filaments.some((f) => f.material === v.material && f.finish === v.finish && f.name === c)));
+  const chosen = matches.find((p) => p.id === v.printer_id);
+  const preview = shades.find((f) => f.name === v.colors[0])?.hex;
+
+  /** Смена материала или вида сбрасывает цвета, которых в новом наборе нет. */
+  function choose(material: string, finish?: string) {
+    const list = stock.filter((f) => f.material === material);
+    const next = finish ?? (list.some((f) => f.finish === v.finish) ? v.finish : list[0]?.finish ?? v.finish);
+    const names = list.filter((f) => f.finish === next).map((f) => f.name);
+    const kept = v.colors.filter((c) => names.includes(c));
+    set({ material, finish: next, colors: kept.length ? kept : names.slice(0, 1) });
+  }
+  function toggleColor(name: string) {
+    if (v.colors.includes(name)) return v.colors.length > 1 ? set({ colors: v.colors.filter((c) => c !== name) }) : undefined;
+    set({ colors: [...v.colors, name] });
+  }
 
   function pick(f: File | undefined | null) {
     if (!f) return;
@@ -112,6 +145,14 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
     fileStore((s) => s.delete("model"));
   }
 
+  function priceLine(p: PrinterOption) {
+    const total = grams ? estimate(p, v.material, v.finish, v.colors, grams) : null;
+    const hour = p.hourFee ? ` + ${p.hourFee} ₸ за час печати` : "";
+    if (total != null) return `≈ ${total} ₸${hour}`;
+    const prices = p.filaments.filter((f) => f.material === v.material && f.finish === v.finish && v.colors.includes(f.name)).map((f) => f.price);
+    return prices.length && prices.every((x) => x != null) ? `от ${Math.min(...(prices as number[]))} ₸ за грамм${hour}` : "Цена по договорённости";
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!v.description.trim()) return setError("Опишите, что нужно напечатать.");
@@ -123,7 +164,12 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
     }
     setBusy(true);
     const data = new FormData();
-    Object.entries(v).forEach(([k, val]) => data.set(k, typeof val === "boolean" ? (val ? "on" : "") : val));
+    Object.entries(v).forEach(([k, val]) => {
+      if (Array.isArray(val)) val.forEach((x) => data.append(k, x));
+      else data.set(k, typeof val === "boolean" ? (val ? "on" : "") : String(val));
+    });
+    if (v.quantity > 1) data.set("description", `${v.description.trim()}\nКоличество: ${v.quantity} шт.`);
+    if (grams) data.set("grams", String(grams));
     const result = await placeOrder(data).catch(() => null);
     if (!result?.id) {
       setBusy(false);
@@ -172,6 +218,15 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
             <input type="file" accept=".stl,.3mf" onChange={(e) => pick(e.target.files?.[0])} />
           </label>
         ))}
+        {needsFile && file && buffer && (
+          <>
+            <ModelCanvas buffer={buffer} format={file.name.split(".").pop()!.toLowerCase()} color={preview} finish={v.finish} onStats={setStats} />
+            {stats && <p className="muted">{stats.x.toFixed(0)}×{stats.y.toFixed(0)}×{stats.z.toFixed(0)} мм{grams > 0 && `, примерно ${grams} г пластика`}{v.colors.length > 1 && ". Предпросмотр окрашен в первый выбранный цвет"}</p>}
+          </>
+        )}
+        <label className="of-label">Количество, шт.
+          <input type="number" min={1} max={500} value={v.quantity} onChange={(e) => set({ quantity: Math.min(500, Math.max(1, Math.round(Number(e.target.value)) || 1)) })} />
+        </label>
         <textarea rows={3} aria-label="Описание заказа" value={v.description} onChange={(e) => set({ description: e.target.value })}
           placeholder={needsFile ? "Что это, сколько штук, что важно" : "Что нужно сделать: размеры, назначение, ссылки на фото-примеры"} />
       </section>
@@ -179,21 +234,26 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
       <section>
         <h3><b>2</b>Параметры</h3>
         <div className="of-row">
-          <span className="of-label">Цвет: {v.color}</span>
+          <span className="of-label">Материал</span>
           <div className="of-chips">
-            {COLORS.map((c) => (
-              <button type="button" key={c.hex} title={c.name} aria-label={c.name} aria-pressed={v.color === c.name}
-                className={v.color === c.name ? "color on" : "color"} style={{ background: c.hex }} onClick={() => set({ color: c.name })} />
-            ))}
+            {materials.map((m) => <button type="button" key={m} aria-pressed={v.material === m} className={v.material === m ? "chip on" : "chip"} onClick={() => choose(m)}>{m}</button>)}
           </div>
         </div>
         <div className="of-row">
-          <span className="of-label">Материал</span>
+          <span className="of-label">Вид пластика</span>
           <div className="of-chips">
-            {MATERIALS.map((m) => (
-              <button type="button" key={m} aria-pressed={v.material === m} className={v.material === m ? "chip on" : "chip"} onClick={() => set({ material: m })}>{m}</button>
+            {finishes.map((x) => <button type="button" key={x} aria-pressed={v.finish === x} className={v.finish === x ? "chip on" : "chip"} onClick={() => choose(v.material, x)}>{x}</button>)}
+          </div>
+        </div>
+        <div className="of-row">
+          <span className="of-label">Цвет: {v.colors.join(" + ") || "не выбран"}</span>
+          <div className="of-chips">
+            {shades.map((c) => (
+              <button type="button" key={c.name} title={c.name} aria-label={c.name} aria-pressed={v.colors.includes(c.name)}
+                className={v.colors.includes(c.name) ? "color big on" : "color big"} style={{ background: swatch(c.hex, c.finish) }} onClick={() => toggleColor(c.name)} />
             ))}
           </div>
+          <span className="muted">Можно выбрать несколько цветов: такой заказ возьмут только печатники с AMS.</span>
         </div>
         <div className="grid-2">
           <label className="of-label">Город
@@ -219,7 +279,7 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
                 <span className="of-info">
                   <strong>{p.name}{p.badges.map((bg) => <span key={bg} className="badge badge-accent">{bg}</span>)}</strong>
                   <span className="muted">{p.model} · {p.city}</span>
-                  <span className="muted">{p.price != null ? `${p.price} ₸ за грамм` : "Цена по договорённости"}</span>
+                  <span className="price">{priceLine(p)}</span>
                 </span>
                 <span className="of-side">
                   {p.rating && <span className="rating"><Star size={14} fill="currentColor" />{p.rating.average.toFixed(1)} ({p.rating.count})</span>}
@@ -229,7 +289,7 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
             ))}
           </div>
         ) : (
-          <p className="muted">{printers.length ? "Под эти цвет, материал и город свободных печатников нет. Измените параметры." : "Сейчас нет свободных печатников. Попробуйте позже."}</p>
+          <p className="muted">{printers.length ? "Ни у кого нет всех выбранных цветов сразу или не хватает слотов AMS. Уберите цвет или смените город." : "Сейчас нет свободных печатников. Попробуйте позже."}</p>
         )}
       </section>
 

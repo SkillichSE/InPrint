@@ -4,7 +4,7 @@ import { ArrowLeft, Star } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { Printer, Review } from "@/lib/types";
 import { photoUrl } from "@/lib/r2";
-import ColorDots from "@/components/ColorDots";
+import { filamentsOf, swatch } from "@/lib/filament";
 
 export default async function PrinterPage({ params }: { params: { id: string } }) {
   if (!/^[0-9a-f-]{36}$/i.test(params.id)) notFound();
@@ -34,8 +34,11 @@ export default async function PrinterPage({ params }: { params: { id: string } }
           <dl className="facts">
             <dt>Стол</dt><dd>{printer.bed_x}×{printer.bed_y}×{printer.bed_z} мм</dd>
             <dt>Материалы</dt><dd>{printer.materials.join(", ")}</dd>
-            <dt>Цвета</dt><dd><ColorDots colors={printer.colors} /></dd>
-            <dt>Цена</dt><dd>{printer.price_per_gram != null ? `${printer.price_per_gram} ₸ за грамм` : "по договорённости"}{printer.price_per_hour != null && `, ${printer.price_per_hour} ₸ за час`}</dd>
+            <dt>Филамент</dt><dd><ul className="stock plain">{filamentsOf(printer).map((f) => (
+              <li key={f.material + f.finish + f.name}><i className="swatch-dot" style={{ background: swatch(f.hex, f.finish) }} />
+                {f.name}, {f.material}, {f.finish.toLowerCase()}{f.price != null && ` — ${f.price} ₸/г`}</li>
+            ))}</ul></dd>
+            <dt>Цена</dt><dd>{printer.price_per_gram != null ? `от ${printer.price_per_gram} ₸ за грамм` : "по договорённости"}{printer.start_fee != null && `, запуск ${printer.start_fee} ₸`}{printer.has_ams && printer.color_fee != null && `, доп. цвет ${printer.color_fee} ₸`}{printer.price_per_hour != null && `, ${printer.price_per_hour} ₸ за час`}</dd>
             <dt>Город</dt><dd>{printer.profiles?.city}</dd>
             {(printer.district || printer.pickup_address) && (<><dt>Самовывоз</dt><dd>{[printer.district, printer.pickup_address].filter(Boolean).join(", ")}</dd></>)}
           </dl>
