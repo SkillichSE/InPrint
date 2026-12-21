@@ -13,13 +13,20 @@ export async function POST(request: Request) {
 
   const { kind, orderId, name, size, type, meta } = await request.json();
   const id = randomUUID();
+  if (!Number.isInteger(size) || size <= 0) return NextResponse.json({ error: "size" }, { status: 400 });
+  if (kind === "model" || kind === "result_photo") {
+    const { data: o } = await supabase.from("orders").select("status, customer_id, printers(owner_id)").eq("id", Number(orderId)).maybeSingle<any>();
+    const ok = kind === "model" ? o?.customer_id === auth.user.id && o.status === "created"
+      : o?.printers?.owner_id === auth.user.id && ["printing", "ready"].includes(o.status);
+    if (!ok) return NextResponse.json({ error: "db" }, { status: 403 });
+  }
 
   if (kind === "printer_photo") {
     if (size > MAX_PHOTO || !/^image\/(webp|jpeg|png)$/.test(type)) return NextResponse.json({ error: "photo" }, { status: 400 });
     const key = `printers/${auth.user.id}/${id}.webp`;
     const { error } = await supabase.from("printers").update({ photo_key: key }).eq("owner_id", auth.user.id);
     if (error) return NextResponse.json({ error: "db" }, { status: 403 });
-    return NextResponse.json({ url: await presignPut(key, type) });
+    return NextResponse.json({ url: await presignPut(key, type, size) });
   }
 
   if (kind === "portfolio") {
@@ -34,7 +41,7 @@ export async function POST(request: Request) {
       material: meta.material || printer.materials[0], license: meta.license, model_author: meta.model_author || null, own_work: true,
     });
     if (error) return NextResponse.json({ error: "db" }, { status: 403 });
-    return NextResponse.json({ url: await presignPut(key, type) });
+    return NextResponse.json({ url: await presignPut(key, type, size) });
   }
 
   if (kind === "result_photo") {
@@ -42,7 +49,7 @@ export async function POST(request: Request) {
     const key = `results/${orderId}/${id}.webp`;
     const { error } = await supabase.from("order_files").insert({ order_id: orderId, kind, r2_key: key, format: "webp", size_bytes: size });
     if (error) return NextResponse.json({ error: "db" }, { status: 403 });
-    return NextResponse.json({ url: await presignPut(key, type) });
+    return NextResponse.json({ url: await presignPut(key, type, size) });
   }
 
   if (kind === "model") {
@@ -52,7 +59,7 @@ export async function POST(request: Request) {
     const key = `models/${orderId}/${id}.${ext}`;
     const { error } = await supabase.from("order_files").insert({ order_id: orderId, kind, r2_key: key, format: ext, size_bytes: size });
     if (error) return NextResponse.json({ error: "db" }, { status: 403 });
-    return NextResponse.json({ url: await presignPut(key, "application/octet-stream") });
+    return NextResponse.json({ url: await presignPut(key, "application/octet-stream", size) });
   }
   return NextResponse.json({ error: "kind" }, { status: 400 });
 }

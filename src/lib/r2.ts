@@ -8,8 +8,8 @@ const client = () => new S3Client({
 });
 const Bucket = () => process.env.R2_BUCKET!;
 
-export const presignPut = (Key: string, ContentType: string) =>
-  getSignedUrl(client(), new PutObjectCommand({ Bucket: Bucket(), Key, ContentType }), { expiresIn: 300 });
+export const presignPut = (Key: string, ContentType: string, ContentLength: number) =>
+  getSignedUrl(client(), new PutObjectCommand({ Bucket: Bucket(), Key, ContentType, ContentLength }), { expiresIn: 300 });
 
 export const presignGet = (Key: string) =>
   getSignedUrl(client(), new GetObjectCommand({ Bucket: Bucket(), Key }), { expiresIn: 300 });

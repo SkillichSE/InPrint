@@ -1,7 +1,9 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { orderAction, sendMessage, leaveReview, report } from "@/app/actions";
+import { orderAction, leaveReview, report } from "@/app/actions";
 import dynamic from "next/dynamic";
+import SubmitButton from "@/components/SubmitButton";
+import ChatForm from "@/components/Chat";
 import Uploader from "@/components/Uploader";
 import { photoUrl } from "@/lib/r2";
 import { FLOW, STATUSES, type Order } from "@/lib/types";
@@ -41,10 +43,10 @@ export default async function OrderPage({ params, searchParams }: { params: { id
   const noShowReady = s === "ready" && order.ready_at && Date.now() > new Date(order.ready_at).getTime() + 24 * 3600 * 1000;
   const dates: Record<string, string | null> = { created: order.created_at, confirmed: order.confirmed_at, ready: order.ready_at };
 
-  const Btn = ({ action, label, cls = "btn" }: { action: string; label: string; cls?: string }) => (
+  const Btn = ({ action, label, cls = "btn", ask }: { action: string; label: string; cls?: string; ask?: string }) => (
     <form action={orderAction}>
       <input type="hidden" name="order_id" value={order.id} />
-      <button className={cls} name="action" value={action}>{label}</button>
+      <SubmitButton className={cls} ask={ask} name="action" value={action}>{label}</SubmitButton>
     </form>
   );
 
@@ -89,16 +91,16 @@ export default async function OrderPage({ params, searchParams }: { params: { id
               <form action={orderAction}>
                 <input type="hidden" name="order_id" value={order.id} />
                 <label>Цена, ₸<input name="price" type="number" min={1} required defaultValue={order.estimate ?? undefined} /></label>
-                <button className="btn" name="action" value="accept">Принять заказ</button>
+                <SubmitButton className="btn" name="action" value="accept">Принять заказ</SubmitButton>
               </form>
             )}
             {isCustomer && s === "accepted" && <Btn action="confirm" label={`Подтвердить цену ${order.price} ₸, цвет и срок`} />}
             {isPrinter && s === "confirmed" && <Btn action="print" label="Начал печать" />}
             {isPrinter && s === "printing" && <Btn action="ready" label="Готово" />}
             {isCustomer && s === "ready" && <Btn action="handed" label="Забрал и оплатил" />}
-            {isPrinter && noShowReady && <Btn action="noshow" label="Заказчик не пришёл" cls="btn danger" />}
+            {isPrinter && noShowReady && <Btn action="noshow" label="Заказчик не пришёл" ask="Отметить, что заказчик не пришёл?" cls="btn danger" />}
             {isCustomer && s === "no_show" && <Btn action="dispute" label="Оспорить" cls="btn ghost" />}
-            {((isPrinter && s === "created") || (isCustomer && ["created", "accepted"].includes(s))) && <Btn action="cancel" label="Отменить" cls="btn ghost" />}
+            {((isPrinter && s === "created") || (isCustomer && ["created", "accepted"].includes(s))) && <Btn action="cancel" label="Отменить" ask="Отменить заказ?" cls="btn ghost" />}
           </div>
           {s === "ready" && isCustomer && <p className="muted">Осмотрите изделие и переведите оплату печатнику на Kaspi при передаче.</p>}
         </section>
@@ -130,11 +132,7 @@ export default async function OrderPage({ params, searchParams }: { params: { id
           </div>
         ))}
       </div>
-      <form action={sendMessage} className="actions">
-        <input type="hidden" name="order_id" value={order.id} />
-        <input name="body" placeholder="Сообщение" required style={{ flex: 1 }} />
-        <button className="btn">Отправить</button>
-      </form>
+      <ChatForm orderId={order.id} />
 
       {s === "handed_over" && !reviewed && otherId && (
         <>
@@ -144,14 +142,14 @@ export default async function OrderPage({ params, searchParams }: { params: { id
             <input type="hidden" name="about_id" value={otherId} />
             <label>Оценка<select name="rating" defaultValue="5">{[5, 4, 3, 2, 1].map((n) => <option key={n}>{n}</option>)}</select></label>
             <label>Комментарий<textarea name="body" rows={3} /></label>
-            <button className="btn">Оставить отзыв</button>
+            <SubmitButton className="btn">Оставить отзыв</SubmitButton>
           </form>
         </>
       )}
 
       <form action={report} className="actions">
         <input type="hidden" name="kind" value="order" /><input type="hidden" name="target" value={order.id} />
-        <button className="linkbtn" name="reason" value="Жалоба на заказ">Пожаловаться на заказ</button>
+        <SubmitButton className="linkbtn" ask="Отправить жалобу?" name="reason" value="Жалоба на заказ">Пожаловаться на заказ</SubmitButton>
       </form>
     </>
   );

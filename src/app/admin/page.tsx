@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/SubmitButton";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -26,8 +27,8 @@ export default async function Admin() {
           <input type="hidden" name="id" value={f.id} />
           {photoUrl(f.photo_key) && <img src={photoUrl(f.photo_key)!} alt="" width={96} height={96} style={{ borderRadius: 12, objectFit: "cover" }} />}
           <span style={{ flex: 1 }}><strong>{f.title}</strong><br /><span className="muted">{f.material} · {f.model_author ?? "автор не указан"} · {f.license}</span></span>
-          <button className="btn small" name="do" value="approve">Одобрить</button>
-          <button className="btn danger small" name="do" value="delete">Удалить</button>
+          <SubmitButton className="btn small" name="do" value="approve">Одобрить</SubmitButton>
+          <SubmitButton className="btn danger small" name="do" value="delete">Удалить</SubmitButton>
         </form>
       )) : <p className="muted">Очередь пуста.</p>}
 
@@ -39,7 +40,7 @@ export default async function Admin() {
             {r.target_kind === "order" ? <Link href={`/orders/${r.target_id}`} className="notice">Заказ № {r.target_id}</Link> : `${r.target_kind} ${r.target_id}`}
             <span className="muted"> · {r.reason}</span>
           </span>
-          <button className="btn ghost small">Закрыть</button>
+          <SubmitButton className="btn ghost small">Закрыть</SubmitButton>
         </form>
       )) : <p className="muted">Жалоб нет.</p>}
 
@@ -50,7 +51,7 @@ export default async function Admin() {
           <label>Плашка<select name="kind"><option value="verified">Проверенный</option><option value="top">В топе города</option><option value="pinned">Закреплённая карточка</option></select></label>
           <label>Дней<input name="days" type="number" min={1} defaultValue={30} /></label>
         </div>
-        <button className="btn">Выдать</button>
+        <SubmitButton className="btn">Выдать</SubmitButton>
       </form>
     </>
   );

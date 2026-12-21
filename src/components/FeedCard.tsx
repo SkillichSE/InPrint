@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/SubmitButton";
 import Link from "next/link";
 import { report } from "@/app/actions";
 import { photoUrl } from "@/lib/r2";
@@ -23,7 +24,7 @@ export default function FeedCard({ item }: { item: FeedItem }) {
           <Link href={`/orders/new?like=${item.id}`} className="btn small">Заказать такое же</Link>
           <form action={report}>
             <input type="hidden" name="kind" value="feed_item" /><input type="hidden" name="target" value={item.id} />
-            <button className="linkbtn" name="reason" value="Жалоба на работу в ленте">Пожаловаться</button>
+            <SubmitButton className="linkbtn" ask="Отправить жалобу?" name="reason" value="Жалоба на работу в ленте">Пожаловаться</SubmitButton>
           </form>
         </div>
       </div>

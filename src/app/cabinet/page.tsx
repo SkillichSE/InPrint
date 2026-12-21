@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/SubmitButton";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { saveProfile, deleteFeed } from "@/app/actions";
@@ -30,11 +31,27 @@ export default async function Cabinet({ searchParams }: { searchParams: { saved?
       {searchParams.saved && <p className="notice">Сохранено.</p>}
       {searchParams.error && <p className="error">{errors[searchParams.error] ?? errors.save}</p>}
 
+      <section className="panel">
+        <h2 style={{ marginTop: 0 }}>Аккаунт</h2>
+        <p className="muted">{auth.user.email}</p>
+        <form action={saveProfile} className="form">
+          <div className="grid-2">
+            <label>Имя<input name="name" required defaultValue={profile?.name ?? ""} /></label>
+            <label>Город<input name="city" required defaultValue={profile?.city ?? ""} /></label>
+          </div>
+          <SubmitButton className="btn">Сохранить</SubmitButton>
+        </form>
+      </section>
+
+      {isPrinter && <h2>Мой принтер</h2>}
       {printer && <AvailabilityToggle available={printer.is_available} />}
 
       {isPrinter && (
         <>
-          <PrinterForm printer={printer} />
+          <details className="panel fold" open={!printer}>
+            <summary>Принтер, катушки и цены</summary>
+            <PrinterForm printer={printer} />
+          </details>
           {printer && (
             <>
               <details className="panel fold">
@@ -48,7 +65,7 @@ export default async function Cabinet({ searchParams }: { searchParams: { saved?
                   <form key={f.id} action={deleteFeed} className="actions">
                     <input type="hidden" name="id" value={f.id} />
                     <span style={{ flex: 1 }}>{f.title} <span className="muted">{f.approved ? "в ленте" : "на проверке"}</span></span>
-                    <button className="btn ghost small">Удалить</button>
+                    <SubmitButton className="btn ghost small">Удалить</SubmitButton>
                   </form>
                 ))}
                 <PortfolioForm />
@@ -57,17 +74,6 @@ export default async function Cabinet({ searchParams }: { searchParams: { saved?
           )}
         </>
       )}
-
-      <details className="panel fold" open={!profile?.city}>
-        <summary>Имя и город</summary>
-        <form action={saveProfile} className="form">
-          <div className="grid-2">
-            <label>Имя<input name="name" required defaultValue={profile?.name ?? ""} /></label>
-            <label>Город<input name="city" required defaultValue={profile?.city ?? ""} /></label>
-          </div>
-          <button className="btn">Сохранить</button>
-        </form>
-      </details>
 
       {!isPrinter && (
         <details className="panel fold">

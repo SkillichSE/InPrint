@@ -1,4 +1,5 @@
 "use client";
+import SubmitButton from "@/components/SubmitButton";
 import { useState } from "react";
 import { X } from "lucide-react";
 import { savePrinter } from "@/app/actions";
@@ -75,7 +76,8 @@ export default function PrinterForm({ printer }: { printer: Printer | null }) {
         <label>Адрес самовывоза<input name="pickup_address" defaultValue={printer?.pickup_address ?? ""} /></label>
       </div>
       <label className="check"><input type="checkbox" name="allow_feed" defaultChecked={printer?.allow_feed ?? true} /> Разрешаю показывать мои завершённые заказы в ленте</label>
-      <button className="btn" disabled={!stock.length}>Сохранить принтер</button>
+      <SubmitButton className="btn" disabled={!stock.length}>Сохранить принтер</SubmitButton>
+      {!stock.length && <p className="muted">Чтобы сохранить, добавьте катушку.</p>}
     </form>
   );
 }

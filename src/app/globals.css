@@ -235,3 +235,10 @@ input[type="checkbox"] { min-height: 0; }
 @media (max-width: 760px) { .site-footer { padding-bottom: 90px; } }
 .btn, .chip, .card, .icon-btn, .of-option, .of-drop, .order-row, .color, .nav a, .bottom-nav a { transition: color .15s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease, filter .15s ease; }
 .chip:hover, .icon-btn:hover, .of-option:hover { border-color: var(--accent); }
+.btn:active, .chip:active, .icon-btn:active, .nav a:active, .bottom-nav a:active, .order-row:active { filter: brightness(.85); }
+.btn.busy, .icon-btn.busy, .linkbtn.busy { cursor: wait; opacity: .8; }
+.busy::after, .loading::before { content: ""; display: inline-block; width: 1em; height: 1em; margin: 0 8px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+.loading { text-align: center; padding: 60px 0; color: var(--muted); }
+.progress { position: fixed; top: 0; left: 0; height: 3px; z-index: 30; background: var(--accent); animation: load 8s cubic-bezier(.1,.8,.2,1) forwards; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes load { from { width: 8%; } to { width: 92%; } }

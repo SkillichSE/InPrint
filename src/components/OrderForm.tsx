@@ -264,7 +264,7 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
             </select>
           </label>
           <label className="of-label">Нужно к (необязательно)
-            <input type="date" value={v.deadline} onChange={(e) => set({ deadline: e.target.value })} />
+            <input type="date" min={new Date().toISOString().slice(0, 10)} value={v.deadline} onChange={(e) => set({ deadline: e.target.value })} />
           </label>
         </div>
       </section>
@@ -298,7 +298,7 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
         <label className="check"><input type="checkbox" checked={v.show_in_feed} onChange={(e) => set({ show_in_feed: e.target.checked })} /> Можно показать готовую работу в ленте</label>
         {chosen && <div className="total"><span>{chosen.name}</span><b>{priceLine(chosen)}</b></div>}
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="btn" disabled={busy}>{busy ? "Отправляю…" : guest ? "Войти и отправить заказ" : "Отправить заказ"}</button>
+        <button className={busy ? "btn busy" : "btn"} disabled={busy}>{busy ? "Отправляю…" : guest ? "Войти и отправить заказ" : "Отправить заказ"}</button>
         <span className="muted">Точную цену назовёт печатник, вы подтвердите её перед печатью.</span>
       </footer>
     </form>

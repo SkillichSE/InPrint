@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/SubmitButton";
 import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -23,7 +24,7 @@ export default async function Header() {
           <div className="header-actions">
             <ThemeToggle />
             {data.user ? (
-              <form action={signOut}><button className="icon-btn" aria-label="Выйти"><LogOut size={18} /></button></form>
+              <form action={signOut}><SubmitButton className="icon-btn" aria-label="Выйти"><LogOut size={18} /></SubmitButton></form>
             ) : (
               <Link href="/login" className="btn">Войти</Link>
             )}

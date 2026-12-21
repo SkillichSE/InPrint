@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/SubmitButton";
 import Link from "next/link";
 import { signIn } from "@/app/actions";
 
@@ -26,7 +27,7 @@ export default function Login({ searchParams }: { searchParams: { sent?: string;
             </select>
           </label>
           <label className="check"><input type="checkbox" name="agree" /> Согласен с <Link href="/rules" className="notice">правилами сервиса</Link></label>
-          <button className="btn">Получить ссылку</button>
+          <SubmitButton className="btn">Получить ссылку</SubmitButton>
         </form>
       )}
     </div>

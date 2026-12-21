@@ -67,7 +67,7 @@ export async function savePrinter(formData: FormData) {
 
   const fields = {
     model, has_ams: formData.get("has_ams") === "on",
-    bed_x: num(formData.get("bed_x"), 256), bed_y: num(formData.get("bed_y"), 256), bed_z: num(formData.get("bed_z"), 256),
+    bed_x: Math.max(50, num(formData.get("bed_x"), 256)), bed_y: Math.max(50, num(formData.get("bed_y"), 256)), bed_z: Math.max(50, num(formData.get("bed_z"), 256)),
     materials, colors,
     filaments,
     price_per_gram: prices.length ? Math.min(...prices) : null,
@@ -96,7 +96,9 @@ export async function placeOrder(formData: FormData): Promise<{ id?: number }> {
   const printer = str(formData.get("printer_id"));
   if (!printer || !description) return {};
   const { data: p } = await supabase.from("printers").select("*").eq("id", printer).maybeSingle<Printer>();
-  if (!p) return {};
+  if (!p || !p.is_available || p.owner_id === id) return {};
+  const deadline = str(formData.get("deadline"));
+  if (deadline && deadline < new Date().toISOString().slice(0, 10)) return {};
   const colors = formData.getAll("colors").map(String).filter(Boolean);
   const material = str(formData.get("material"));
   const finish = str(formData.get("finish"));
@@ -120,19 +122,37 @@ const NEXT: Record<string, string> = {
   handed: "handed_over", cancel: "cancelled", noshow: "no_show", dispute: "disputed",
 };
 
+const RULES: Record<string, { by: "customer" | "printer"; from: string[] }> = {
+  accept: { by: "printer", from: ["created"] }, confirm: { by: "customer", from: ["accepted"] },
+  print: { by: "printer", from: ["confirmed"] }, ready: { by: "printer", from: ["printing"] },
+  handed: { by: "customer", from: ["ready"] }, noshow: { by: "printer", from: ["ready"] },
+  dispute: { by: "customer", from: ["no_show"] }, cancel: { by: "customer", from: ["created", "accepted"] },
+};
+
+async function parties(supabase: ReturnType<typeof createClient>, orderId: number) {
+  const { data } = await supabase.from("orders").select("status, customer_id, ready_at, printers(owner_id)").eq("id", orderId).maybeSingle();
+  return data as unknown as { status: string; customer_id: string; ready_at: string | null; printers: { owner_id: string } | null } | null;
+}
+
 export async function orderAction(formData: FormData) {
   const { supabase, id: uid } = await user();
   const orderId = Number(formData.get("order_id"));
   const action = str(formData.get("action"));
   const status = NEXT[action];
   if (!orderId || !status) redirect("/orders");
+  const o = await parties(supabase, orderId);
+  const rule = RULES[action];
+  const printerCancel = action === "cancel" && o?.printers?.owner_id === uid && o.status === "created";
+  const allowed = o && rule.from.includes(o.status) && (rule.by === "customer" ? o.customer_id : o.printers?.owner_id) === uid
+    && (action !== "noshow" || Date.now() > new Date(o.ready_at ?? Date.now()).getTime() + 86400000);
+  if (!allowed && !printerCancel) redirect(`/orders/${orderId}?error=status`);
   const patch: Record<string, unknown> = { status };
   if (action === "accept") {
     const price = Number(formData.get("price"));
     if (!(price > 0)) redirect(`/orders/${orderId}?error=price`);
     patch.price = price;
   }
-  const { error } = await supabase.from("orders").update(patch).eq("id", orderId);
+  const { error } = await supabase.from("orders").update(patch).eq("id", orderId).eq("status", o!.status).select("id").single();
   if (error) redirect(`/orders/${orderId}?error=status`);
   if (action === "confirm") {
     await supabase.from("order_messages").insert({ order_id: orderId, author_id: uid, kind: "price_confirm", body: "Подтверждаю цену, цвет и срок" });
@@ -152,8 +172,11 @@ export async function sendMessage(formData: FormData) {
 export async function leaveReview(formData: FormData) {
   const { supabase, id } = await user();
   const orderId = Number(formData.get("order_id"));
+  const o = await parties(supabase, orderId);
+  const about = o?.customer_id === id ? o.printers?.owner_id : o?.printers?.owner_id === id ? o.customer_id : null;
+  if (o?.status !== "handed_over" || !about) redirect(`/orders/${orderId}?error=review`);
   const { error } = await supabase.from("reviews").insert({
-    order_id: orderId, author_id: id, about_id: str(formData.get("about_id")),
+    order_id: orderId, author_id: id, about_id: about,
     rating: Math.min(5, Math.max(1, num(formData.get("rating"), 5))), body: str(formData.get("body")) || null,
   });
   redirect(error ? `/orders/${orderId}?error=review` : `/orders/${orderId}`);
