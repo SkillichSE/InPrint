@@ -244,3 +244,18 @@ input[type="checkbox"] { min-height: 0; }
 .progress { position: fixed; top: 0; left: 0; height: 3px; z-index: 30; background: var(--accent); animation: load 8s cubic-bezier(.1,.8,.2,1) forwards; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes load { from { width: 8%; } to { width: 92%; } }
+
+.city-picker { display: grid; gap: 8px; min-width: 0; }
+.city-map { height: 280px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--chip); isolation: isolate; }
+:root[data-theme="dark"] .city-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .city-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); } }
+.cal { display: grid; gap: 10px; max-width: 360px; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; }
+.cal-head b::first-letter { text-transform: uppercase; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.cal-grid button { aspect-ratio: 1; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.cal-grid button:hover:not(:disabled) { border-color: var(--accent); }
+.cal-grid button.today { border-color: var(--line); font-weight: 700; }
+.cal-grid button.on { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.cal-grid button:disabled, .cal .icon-btn:disabled { opacity: .3; cursor: default; }
+.from-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); font-size: 13px; }

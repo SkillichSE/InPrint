@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Star, Upload, X } from "lucide-react";
 import { placeOrder } from "@/app/actions";
-import { estimate, filamentKey, gramsFor, swatch, type Filament } from "@/lib/filament";
+import { FINISHES, estimate, filamentKey, gramsFor, nearestShades, swatch, type Filament } from "@/lib/filament";
+import { COLORS, MATERIALS } from "@/lib/types";
+import { canonCity, sameCity } from "@/lib/cities";
+import CityPicker from "./CityPicker";
+import DatePicker from "./DatePicker";
 import ModelCanvas, { type Stats } from "./ModelCanvas";
 import { PrinterGlyph } from "./Logo";
 
@@ -24,6 +28,8 @@ type Props = {
 
 const MAX_SIZE = 30 * 1024 * 1024;
 const DRAFT = "order_draft";
+// Когда свободных катушек нет совсем, заказчик всё равно видит, из чего выбирать
+const CATALOG: Filament[] = MATERIALS.flatMap((material) => FINISHES.flatMap((finish) => COLORS.map((c) => ({ material, finish, hex: c.hex, name: c.name, price: null }))));
 
 function fileStore<T>(run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> {
   return new Promise((resolve) => {
@@ -62,7 +68,7 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
       const f = all.find((x) => x.material === like?.material) ?? all[0];
       return { material: f?.material ?? "PLA", finish: f?.finish ?? "Обычный", colors: f ? [f.name] : [] };
     })(), quantity: 1,
-    deadline: "", city: preset?.city ?? city ?? "", printer_id: preset?.id ?? "", show_in_feed: false,
+    deadline: "", city: canonCity(preset?.city ?? city ?? ""), printer_id: preset?.id ?? "", show_in_feed: false,
   });
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState("");
@@ -72,6 +78,7 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
   const [orphan, setOrphan] = useState<number | null>(null);
   const [restored, setRestored] = useState(false);
   const touched = useRef(false);
+  const autofill = useRef(false);
   const set = (patch: Partial<Values>) => { touched.current = true; setV((old) => ({ ...old, ...patch })); };
 
   useEffect(() => {
@@ -97,17 +104,53 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
     return () => { dead = true; };
   }, [file]);
 
-  const cities = [...new Set(printers.map((p) => p.city).filter(Boolean))].sort();
   const needsFile = v.type !== "prompt";
-  const stock = [...new Map(printers.filter((p) => !v.city || p.city === v.city).flatMap((p) => p.filaments).map((f) => [filamentKey(f), f])).values()];
+  const inCity = printers.filter((p) => !v.city || sameCity(p.city, v.city));
+  const local = inCity.flatMap((p) => p.filaments);
+  const all = printers.flatMap((p) => p.filaments);
+  const stock = [...new Map((local.length ? local : all.length ? all : CATALOG).map((f) => [filamentKey(f), f])).values()];
   const materials = [...new Set(stock.map((f) => f.material))];
   const finishes = [...new Set(stock.filter((f) => f.material === v.material).map((f) => f.finish))];
   const shades = [...new Map(stock.filter((f) => f.material === v.material && f.finish === v.finish).map((f) => [f.name, f])).values()];
   const grams = needsFile && stats && stats.cm3 > 0 ? gramsFor(stats.cm3, v.material) * v.quantity : 0;
-  const matches = printers.filter((p) => (!v.city || p.city === v.city) && v.colors.length > 0 && v.colors.length <= p.amsSlots &&
+  const matches = inCity.filter((p) => v.colors.length > 0 && v.colors.length <= p.amsSlots &&
     v.colors.every((c) => p.filaments.some((f) => f.material === v.material && f.finish === v.finish && f.name === c)));
   const chosen = matches.find((p) => p.id === v.printer_id);
   const preview = shades.find((f) => f.name === v.colors[0])?.hex;
+
+  const spools = (needsFile && stats?.spools) || [];
+  const maxSlots = Math.max(1, ...inCity.map((p) => p.amsSlots));
+
+  // Выбранный пластик мог пропасть из наличия (сменили город) — переключаемся на то, что есть
+  useEffect(() => {
+    const ofMaterial = stock.filter((f) => f.material === v.material);
+    const material = ofMaterial.length ? v.material : stock[0].material;
+    const list = stock.filter((f) => f.material === material);
+    const finish = list.some((f) => f.finish === v.finish) ? v.finish : list[0].finish;
+    const names = list.filter((f) => f.finish === finish).map((f) => f.name);
+    const kept = v.colors.filter((c) => names.includes(c));
+    if (material !== v.material || finish !== v.finish || !kept.length || kept.length !== v.colors.length) {
+      setV((old) => (old === v ? { ...old, material, finish, colors: kept.length ? kept : names.slice(0, 1) } : old));
+    }
+  }, [v.city, v.material, v.finish, v.colors]);
+
+  function fromFile() {
+    if (!spools.length) return;
+    const type = spools.find((s) => s.type)?.type.toUpperCase() ?? "";
+    const hint = `${type} ${spools[0].preset}`.toLowerCase();
+    const wanted = MATERIALS.find((m) => type.startsWith(m));
+    const material = stock.some((f) => f.material === wanted) ? wanted! : v.material;
+    const list = stock.filter((f) => f.material === material);
+    const look = /-cf/.test(hint) ? "Карбон" : /matte/.test(hint) ? "Матовый" : /silk/.test(hint) ? "Шёлк" : v.finish;
+    const finish = list.some((f) => f.finish === look) ? look : list[0]?.finish ?? v.finish;
+    const colors = nearestShades(spools.map((s) => s.hex), list.filter((f) => f.finish === finish));
+    if (colors.length) set({ material, finish, colors });
+  }
+  useEffect(() => {
+    if (!autofill.current || !stats) return;
+    autofill.current = false;
+    fromFile();
+  }, [stats]);
 
   function choose(material: string, finish?: string) {
     const list = stock.filter((f) => f.material === material);
@@ -128,6 +171,7 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
     if (f.size > MAX_SIZE) return setError("Файл больше 30 МБ.");
     setError("");
     setFile(f);
+    autofill.current = true;
     set({ type: ext });
     fileStore((s) => s.put(f, "model"));
   }
@@ -225,6 +269,19 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
 
       <section>
         <h3><b>2</b>Параметры</h3>
+        {spools.length > 0 ? (
+          <div className="from-file">
+            <span>В файле {spools.length === 1 ? "один цвет" : `цветов: ${spools.length}`}{spools[0].type && `, ${spools[0].type}`}</span>
+            {spools.map((c) => <i key={c.hex} className="color" title={c.hex} style={{ background: c.hex }} />)}
+            <button type="button" className="linkbtn" onClick={fromFile}>Подобрать по файлу</button>
+            <span className="muted">Подбираем ближайшие цвета из наличия, их можно поменять.</span>
+          </div>
+        ) : needsFile && file && stats ? (
+          <p className="muted">В этом файле нет сведений о цвете и пластике, выберите сами.</p>
+        ) : null}
+        {!local.length && (
+          <p className="muted">{all.length ? `В городе ${v.city} свободных катушек нет, показываем наличие из других городов.` : "Сейчас нет свободных печатников с пластиком. Выбор ниже из общего списка, отправить заказ пока некому."}</p>
+        )}
         <div className="of-row">
           <span className="of-label">Материал</span>
           <div className="of-chips">
@@ -245,18 +302,18 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
                 className={v.colors.includes(c.name) ? "color big on" : "color big"} style={{ background: swatch(c.hex, c.finish) }} onClick={() => toggleColor(c.name)} />
             ))}
           </div>
-          <span className="muted">Можно выбрать несколько цветов: такой заказ возьмут только печатники с AMS.</span>
+          <span className="muted">
+            {v.colors.length > 1 ? `Цветов: ${v.colors.length}. Нужен печатник с AMS не меньше чем на столько слотов${v.colors.length > maxSlots ? ", сейчас такого нет" : ""}.`
+              : maxSlots > 1 ? `Можно выбрать до ${maxSlots} цветов для печати с AMS.` : "Выберите цвет. Печатников с AMS здесь сейчас нет."}
+          </span>
         </div>
-        <div className="grid-2">
-          <label className="of-label">Город
-            <select value={v.city} onChange={(e) => set({ city: e.target.value })}>
-              <option value="">Любой</option>
-              {[...new Set([...cities, v.city].filter(Boolean))].map((c) => <option key={c}>{c}</option>)}
-            </select>
-          </label>
-          <label className="of-label">Нужно к (необязательно)
-            <input type="date" min={new Date().toISOString().slice(0, 10)} value={v.deadline} onChange={(e) => set({ deadline: e.target.value })} />
-          </label>
+        <div className="of-row">
+          <span className="of-label">Город</span>
+          <CityPicker value={v.city} printerCities={printers.map((p) => p.city).filter(Boolean)} onChange={(c) => set({ city: c })} />
+        </div>
+        <div className="of-row">
+          <span className="of-label">Нужно к (необязательно)</span>
+          <DatePicker value={v.deadline} onChange={(deadline) => set({ deadline })} />
         </div>
       </section>
 

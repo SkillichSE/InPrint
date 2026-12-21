@@ -42,3 +42,19 @@ export function swatch(hex: string, finish: string): string {
     default: return c;
   }
 }
+
+const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) || 0);
+const distance = (a: string, b: string) => {
+  const x = rgb(a), y = rgb(b);
+  return 2 * (x[0] - y[0]) ** 2 + 4 * (x[1] - y[1]) ** 2 + 3 * (x[2] - y[2]) ** 2;
+};
+/** Для каждого цвета из файла берёт самый похожий ещё не занятый цвет из наличия. */
+export function nearestShades(hexes: string[], shades: Filament[]): string[] {
+  const free = [...shades];
+  return hexes.flatMap((hex) => {
+    if (!free.length) return [];
+    const best = free.reduce((a, b) => (distance(b.hex, hex) < distance(a.hex, hex) ? b : a));
+    free.splice(free.indexOf(best), 1);
+    return [best.name];
+  });
+}

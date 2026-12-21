@@ -1,3 +1,4 @@
+import CityPicker from "@/components/CityPicker";
 import SubmitButton from "@/components/SubmitButton";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -35,10 +36,8 @@ export default async function Cabinet({ searchParams }: { searchParams: { saved?
         <h2 style={{ marginTop: 0 }}>Аккаунт</h2>
         <p className="muted">{auth.user.email}</p>
         <form action={saveProfile} className="form">
-          <div className="grid-2">
-            <label>Имя<input name="name" required defaultValue={profile?.name ?? ""} /></label>
-            <label>Город<input name="city" required defaultValue={profile?.city ?? ""} /></label>
-          </div>
+          <label>Имя<input name="name" required defaultValue={profile?.name ?? ""} /></label>
+          <div className="of-row"><span className="of-label">Город</span><CityPicker name="city" defaultValue={profile?.city ?? ""} /></div>
           <SubmitButton className="btn">Сохранить</SubmitButton>
         </form>
       </section>

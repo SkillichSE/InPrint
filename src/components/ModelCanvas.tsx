@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type * as T from "three";
+import type { FileSpool } from "@/lib/threemf";
 
-export type Stats = { x: number; y: number; z: number; cm3: number };
+export type Stats = { x: number; y: number; z: number; cm3: number; spools: FileSpool[] };
 type Props = {
   buffer: ArrayBuffer; format: string; color?: string; finish?: string;
   bed?: { x: number; y: number; z: number } | null; onStats?: (s: Stats) => void;
@@ -40,12 +41,13 @@ export default function ModelCanvas({ buffer, format, color: chosen, finish = "Ð
         const { OrbitControls } = await import("three/examples/jsm/controls/OrbitControls.js");
         let model: T.Object3D;
         let colored = false;
+        let spools: FileSpool[] = [];
         if (format === "stl") {
           const { STLLoader } = await import("three/examples/jsm/loaders/STLLoader.js");
           model = new THREE.Mesh(new STLLoader().parse(buffer));
         } else {
           const { parse3mf } = await import("@/lib/threemf");
-          ({ model, colored } = parse3mf(buffer, look.current.color));
+          ({ model, colored, spools } = parse3mf(buffer, look.current.color));
         }
         if (dead || !box.current) return;
         model.updateMatrixWorld(true);
@@ -66,7 +68,7 @@ export default function ModelCanvas({ buffer, format, color: chosen, finish = "Ð
         const dim = bb.getSize(new THREE.Vector3());
         const center = bb.getCenter(new THREE.Vector3());
         model.position.sub(new THREE.Vector3(center.x, center.y, bb.min.z));
-        report.current?.({ x: dim.x, y: dim.y, z: dim.z, cm3: Math.abs(volume) / 1000 });
+        report.current?.({ x: dim.x, y: dim.y, z: dim.z, cm3: Math.abs(volume) / 1000, spools });
 
         const el = box.current;
         const r = Math.max(dim.x, dim.y, dim.z) || 100;

@@ -1,12 +1,14 @@
 import * as THREE from "three";
 import { unzipSync, strFromU8 } from "fflate";
 
+export type FileSpool = { hex: string; type: string; preset: string };
+
 const UNITS: Record<string, number> = { micron: 0.001, millimeter: 1, centimeter: 10, inch: 25.4, foot: 304.8, meter: 1000 };
 const tags = (el: Document | Element, name: string) => Array.from(el.getElementsByTagName(name));
 const attr = (el: Element, name: string) => el.getAttribute(name) ?? "";
 
 /** Краска Bambu/Orca/Prusa: дерево деления треугольника. Берём экструдер с наибольшей площадью. */
-export function paintState(code: string): number {
+export function paintStates(code: string): number[] {
   let i = code.length - 1;
   const area = new Map<number, number>();
   const read = (part: number) => {
@@ -18,7 +20,7 @@ export function paintState(code: string): number {
     area.set(state, (area.get(state) ?? 0) + part);
   };
   read(1);
-  return [...area].sort((a, b) => b[1] - a[1])[0][0];
+  return [...area].sort((a, b) => b[1] - a[1]).map(([state]) => state);
 }
 
 function matrix(text: string) {
@@ -34,11 +36,17 @@ export function parse3mf(buffer: ArrayBuffer, fallback: string) {
   const xml = (s: string) => new DOMParser().parseFromString(s, "application/xml");
 
   // Цвета катушек из настроек слайсера
-  let spools: string[] = [];
-  try { spools = JSON.parse(text("Metadata/project_settings.config")).filament_colour ?? []; } catch {}
+  let spools: string[] = [], types: string[] = [], presets: string[] = [];
+  try {
+    const cfg = JSON.parse(text("Metadata/project_settings.config"));
+    spools = cfg.filament_colour ?? [];
+    types = cfg.filament_type ?? [];
+    presets = cfg.filament_settings_id ?? [];
+  } catch {}
   if (!spools.length) {
     const prusa = text("Metadata/Slic3r_PE.config").match(/(?:extruder|filament)_colour = (#.+)/);
     spools = prusa?.[1].split(";") ?? [];
+    types = text("Metadata/Slic3r_PE.config").match(/filament_type = (.+)/)?.[1].split(";") ?? [];
   }
   // Назначение экструдеров объектам и частям
   const extruder = new Map<string, number>();
@@ -59,6 +67,12 @@ export function parse3mf(buffer: ArrayBuffer, fallback: string) {
   const group = new THREE.Group();
   let colored = false;
   const color = new THREE.Color();
+  // Только те цвета, которыми модель реально напечатается, а не все заправленные катушки
+  const used = new Map<string, FileSpool>();
+  const use = (hex: string, n?: number) => {
+    const key = hex.slice(0, 7).toLowerCase();
+    if (!used.has(key)) used.set(key, { hex: key, type: n ? types[n - 1] ?? "" : "", preset: n ? presets[n - 1] ?? "" : "" });
+  };
 
   function add(path: string, id: string, transform: THREE.Matrix4, top: string, ext: number) {
     const d = doc(path);
@@ -78,13 +92,16 @@ export function parse3mf(buffer: ArrayBuffer, fallback: string) {
     const positions: number[] = [], colors: number[] = [];
     for (const t of tags(object, "triangle")) {
       const paint = attr(t, "paint_color") || attr(t, "slic3rpe:mmu_segmentation");
-      const spool = spools[((paint && paintState(paint)) || ext) - 1];
+      const states = paint ? paintStates(paint).map((s) => s || ext) : [ext];
+      const spool = spools[states[0] - 1];
       const palette = palettes.get(attr(t, "pid") || attr(object, "pid"));
       const p1 = Number(attr(t, "p1") || attr(object, "pindex") || 0);
       ["v1", "v2", "v3"].forEach((key, k) => {
         positions.push(...points[Number(attr(t, key))]);
         const hex = palette?.[Number(attr(t, `p${k + 1}`) || p1)] || spool;
         if (hex) colored = true;
+        if (palette?.[Number(attr(t, `p${k + 1}`) || p1)]) use(hex);
+        else states.forEach((s) => spools[s - 1] && use(spools[s - 1], s));
         color.set((hex || fallback).slice(0, 7));
         colors.push(color.r, color.g, color.b);
       });
@@ -104,5 +121,5 @@ export function parse3mf(buffer: ArrayBuffer, fallback: string) {
   }
   if (!group.children.length) throw new Error("empty");
   group.scale.setScalar(scale);
-  return { model: group, colored };
+  return { model: group, colored, spools: [...used.values()] };
 }
