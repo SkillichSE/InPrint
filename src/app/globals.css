@@ -1,20 +1,20 @@
 /* Цвета и скругления из раздела 9.2 документа. Тёмная тема включается системой или переключателем. */
 :root {
   --bg: #f5f5f5; --surface: #fff; --text: #171917; --muted: #646a64;
-  --accent: #00ae42; --accent-text: #00832f; --on-accent: #fff; --line: #e1e4e1; --chip: #e9ebe9;
+  --accent: #24b47e; --accent-text: #12794f; --on-accent: #06251a; --line: #e1e4e1; --chip: #e9ebe9;
   --shadow: 0 2px 10px rgb(0 0 0 / 0.07); --danger: #d0453d;
-  --radius: 14px; color-scheme: light;
+  --radius: 10px; color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #1a1a1a; --surface: #262626; --text: #eff1ef; --muted: #a2a8a2;
-    --accent: #2fd068; --accent-text: #2fd068; --on-accent: #06220f; --line: #3a3c3a; --chip: #313331;
+    --bg: #121212; --surface: #1a1a1a; --text: #ededed; --muted: #9b9b9b;
+    --accent: #3ecf8e; --accent-text: #3ecf8e; --on-accent: #06251a; --line: #2e2e2e; --chip: #242424;
     --shadow: none; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #1a1a1a; --surface: #262626; --text: #eff1ef; --muted: #a2a8a2;
-  --accent: #2fd068; --accent-text: #2fd068; --on-accent: #06220f; --line: #3a3c3a; --chip: #313331;
+  --bg: #121212; --surface: #1a1a1a; --text: #ededed; --muted: #9b9b9b;
+  --accent: #3ecf8e; --accent-text: #3ecf8e; --on-accent: #06251a; --line: #2e2e2e; --chip: #242424;
   --shadow: none; color-scheme: dark;
 }
 
@@ -140,3 +140,42 @@ select, textarea { width: 100%; padding: 10px 12px; border-radius: 12px; border:
 .card-actions form { margin: 0; }
 .btn.small { padding: 6px 12px; font-size: 13px; }
 .linkbtn { background: none; border: 0; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; padding: 0; }
+
+/* Общая композиция: сетка на фоне, тонкие рамки, свечение акцента */
+body { background-image: linear-gradient(color-mix(in srgb, var(--line) 55%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--line) 55%, transparent) 1px, transparent 1px); background-size: 40px 40px; min-height: 100vh; }
+h1, h2 { letter-spacing: -0.02em; font-weight: 600; }
+.site-header { background: color-mix(in srgb, var(--bg) 75%, transparent); backdrop-filter: blur(12px); }
+.nav { font-weight: 500; font-size: 14px; }
+.btn, .icon-btn, .chip, .card, input, select, textarea { transition: border-color .2s, box-shadow .2s, transform .2s, background-color .2s; }
+.btn { border-radius: 8px; font-weight: 600; }
+.btn:hover { box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 45%, transparent); }
+.btn:active { transform: scale(.97); }
+.btn.ghost, .chip { border: 1px solid var(--line); background: var(--surface); }
+.chip { border-radius: 99px; }
+.chip.on { background: var(--accent); border-color: var(--accent); }
+input:not([type="checkbox"]), select, textarea, .header-search { border-radius: 8px; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); outline: 0; }
+.panel, .card { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 5%, var(--surface)), var(--surface) 45%); }
+.card:hover { transform: translateY(-3px); box-shadow: 0 12px 32px color-mix(in srgb, var(--accent) 14%, transparent); }
+.card-static:hover { transform: none; box-shadow: var(--shadow); }
+.page > .narrow, .page .panel.narrow { margin-left: auto; margin-right: auto; }
+
+.intro { display: grid; grid-template-columns: 1.1fr 1fr; gap: 32px; align-items: center; padding: 32px 0; }
+.intro h1 { font-size: clamp(34px, 5.5vw, 60px); line-height: 1.05; }
+.intro p { font-size: 17px; }
+.scene { position: relative; }
+.scene svg { display: block; width: 100%; filter: drop-shadow(0 0 30px color-mix(in srgb, var(--accent) 22%, transparent)); }
+.wire { fill: none; stroke: var(--accent); stroke-width: 1; stroke-dasharray: 4 6; animation: flow 1.2s linear infinite; }
+.bed { fill: var(--surface); stroke: var(--line); }
+.layer { fill: color-mix(in srgb, var(--accent) 22%, var(--surface)); stroke: var(--accent); animation: layer 7s both infinite; }
+.head { fill: var(--surface); stroke: var(--accent); stroke-width: 2; animation: sweep 1.4s ease-in-out infinite alternate; }
+.lift { animation: lift 7s linear infinite; }
+.tag { position: absolute; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 12px; animation: bob 5s ease-in-out infinite alternate; }
+.t1 { left: 0; top: 12%; } .t2 { right: 0; top: 24%; animation-delay: -2s; } .t3 { left: 2%; bottom: 18%; animation-delay: -4s; }
+@keyframes flow { to { stroke-dashoffset: -10; } }
+@keyframes layer { 0% { opacity: 0; transform: translateY(-6px); } 5%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes sweep { from { transform: translateX(-60px); } to { transform: translateX(60px); } }
+@keyframes lift { 0% { transform: translateY(116px); } 60%, 90% { transform: translateY(-1px); } 100% { transform: translateY(116px); } }
+@keyframes bob { to { translate: 0 -8px; } }
+@media (max-width: 760px) { .intro { grid-template-columns: 1fr; padding: 8px 0; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
