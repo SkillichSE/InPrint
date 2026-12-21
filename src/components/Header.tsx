@@ -18,7 +18,7 @@ export default async function Header() {
     <>
       <header className="site-header">
         <div className="wrap header-row">
-          <Link href="/" className="logo"><LogoMark /><span className="logo-text">Print<span>Hub</span></span></Link>
+          <Link href="/" className="logo"><LogoMark /><span className="logo-text">Mesh<span>Go</span></span></Link>
           <form action="/" className="header-search" role="search">
             <Search size={16} />
             <input name="q" placeholder="Поиск: имя, принтер, район" aria-label="Поиск" />
