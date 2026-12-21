@@ -1,15 +1,15 @@
 import Link from "next/link";
-import { LogOut, Search, Store, ClipboardList, Heart, UserCog } from "lucide-react";
+import { LogOut, Search, Store, ClipboardList, Heart, UserCog, PlusCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions";
 import ThemeToggle from "./ThemeToggle";
-import { LogoMark } from "./Logo";
 
 export default async function Header() {
   const { data } = await createClient().auth.getUser();
   const { data: me } = data.user ? await createClient().from("profiles").select("is_admin").eq("id", data.user.id).maybeSingle() : { data: null };
   const links = [
-    { href: "/", label: "Печатники", icon: Store },
+    { href: "/", label: "Заказать", icon: PlusCircle },
+    { href: "/printers", label: "Печатники", icon: Store },
     ...(data.user ? [{ href: "/orders", label: "Заказы", icon: ClipboardList }, { href: "/cabinet", label: "Кабинет", icon: UserCog }] : []),
     ...(me?.is_admin ? [{ href: "/admin", label: "Модерация", icon: UserCog }] : []),
     { href: "/donate", label: "Поддержать", icon: Heart },
@@ -18,8 +18,7 @@ export default async function Header() {
     <>
       <header className="site-header">
         <div className="wrap header-row">
-          <Link href="/" className="logo"><LogoMark /><span className="logo-text">Mesh<span>Go</span></span></Link>
-          <form action="/" className="header-search" role="search">
+          <form action="/printers" className="header-search" role="search">
             <Search size={16} />
             <input name="q" placeholder="Поиск: имя, принтер, район" aria-label="Поиск" />
           </form>

@@ -21,7 +21,7 @@ export default async function PrinterPage({ params }: { params: { id: string } }
 
   return (
     <>
-      <Link href="/" className="back"><ArrowLeft size={16} />Все печатники</Link>
+      <Link href="/printers" className="back"><ArrowLeft size={16} />Все печатники</Link>
       <h1>{printer.profiles?.name} <span className="muted light">{printer.model}</span></h1>
 
       <div className="two">

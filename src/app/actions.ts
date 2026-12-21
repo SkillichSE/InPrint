@@ -81,21 +81,20 @@ export async function savePrinter(formData: FormData) {
   redirect("/cabinet?saved=1");
 }
 
-/** Новый заказ выбранному печатнику. Файл подключим вместе с R2: пока ссылка или описание. */
-export async function createOrder(formData: FormData) {
+/** Новый заказ выбранному печатнику. Возвращает номер, чтобы форма могла сразу загрузить файл. */
+export async function placeOrder(formData: FormData): Promise<{ id?: number }> {
   const { supabase, id } = await user();
   const type = ["3mf", "stl", "prompt"].includes(str(formData.get("type"))) ? str(formData.get("type")) : "stl";
   const description = str(formData.get("description"));
-  if (!str(formData.get("printer_id"))) redirect("/orders/new?error=printer");
-  if (!description) redirect(`/orders/new?error=description&printer=${str(formData.get("printer_id"))}`);
-  const { data, error } = await supabase.from("orders").insert({
-    customer_id: id, printer_id: str(formData.get("printer_id")) || null, type, description,
+  const printer = str(formData.get("printer_id"));
+  if (!printer || !description) return {};
+  const { data } = await supabase.from("orders").insert({
+    customer_id: id, printer_id: printer, type, description,
     color: str(formData.get("color")) || null, material: str(formData.get("material")) || null,
     deadline: str(formData.get("deadline")) || null, city: str(formData.get("city")) || null,
     show_in_feed: formData.get("show_in_feed") === "on",
   }).select("id").single();
-  if (error || !data) redirect(`/orders/new?error=save&printer=${str(formData.get("printer_id"))}`);
-  redirect(`/orders/${data.id}`);
+  return { id: data?.id };
 }
 
 const NEXT: Record<string, string> = {
