@@ -9,7 +9,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "MeshGo — биржа 3D-печати",
+  title: "InPrint — биржа 3D-печати",
   description: "Найдите печатника в своём городе, загрузите модель и заберите изделие. Оплата на месте, без комиссии.",
 };
 

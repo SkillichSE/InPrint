@@ -38,6 +38,11 @@ export const COLORS = [
   { hex: "#e03131", name: "Красный" }, { hex: "#f76707", name: "Оранжевый" }, { hex: "#fcc419", name: "Жёлтый" },
   { hex: "#2f9e44", name: "Зелёный" }, { hex: "#1c7ed6", name: "Синий" }, { hex: "#9c36b5", name: "Фиолетовый" },
   { hex: "#e8c9a0", name: "Бежевый" },
+  { hex: "#4a4e57", name: "Графит" }, { hex: "#c5cad1", name: "Серебристый" }, { hex: "#8b1e2d", name: "Бордовый" },
+  { hex: "#f783ac", name: "Розовый" }, { hex: "#ffe066", name: "Лимонный" }, { hex: "#c9a227", name: "Золотой" },
+  { hex: "#94d82d", name: "Салатовый" }, { hex: "#1b5e3a", name: "Тёмно-зелёный" }, { hex: "#12b5a5", name: "Бирюзовый" },
+  { hex: "#74c0fc", name: "Голубой" }, { hex: "#1b2f6b", name: "Тёмно-синий" }, { hex: "#b197fc", name: "Сиреневый" },
+  { hex: "#7a4a21", name: "Коричневый" },
 ] as const;
 
 export const STATUSES: Record<string, string> = {

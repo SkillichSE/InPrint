@@ -27,7 +27,7 @@ export default async function OrderSection({ params }: { params: OrderParams }) 
   const options = (printers ?? []).sort((a, b) => rank(b) - rank(a)).map((p) => ({
     id: p.id, name: p.profiles?.name ?? "Печатник", model: p.model, city: p.profiles?.city ?? "",
     photo: photoUrl(p.photo_key), badges: activeBoosts(p).map((k) => BOOST_LABEL[k]),
-    filaments: filamentsOf(p), amsSlots: p.has_ams ? p.ams_slots ?? 4 : 1,
+    filaments: filamentsOf(p), amsSlots: p.has_ams ? p.ams_slots ?? 4 : 1, bed: [p.bed_x, p.bed_y, p.bed_z],
     startFee: p.start_fee ?? null, colorFee: p.color_fee ?? null, hourFee: p.price_per_hour, rating: ratings.get(p.owner_id) ?? null,
   }));
   const type = ["stl", "3mf", "prompt"].includes(params.type ?? "") ? params.type : undefined;

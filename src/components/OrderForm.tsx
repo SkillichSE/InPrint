@@ -11,12 +11,13 @@ import CityPicker from "./CityPicker";
 import DatePicker from "./DatePicker";
 import ModelCanvas, { type Stats } from "./ModelCanvas";
 import { PrinterGlyph } from "./Logo";
+import Spool from "./Spool";
 
 export type PrinterOption = {
   id: string; name: string; model: string; city: string; photo: string | null; badges: string[];
-  filaments: Filament[]; amsSlots: number; startFee: number | null; colorFee: number | null; hourFee: number | null; rating: { average: number; count: number } | null;
+  filaments: Filament[]; amsSlots: number; bed: number[]; startFee: number | null; colorFee: number | null; hourFee: number | null; rating: { average: number; count: number } | null;
 };
-type Values = { type: string; description: string; colors: string[]; finish: string; material: string; quantity: number; deadline: string; city: string; printer_id: string; show_in_feed: boolean };
+type Values = { type: string; description: string; colors: string[]; finish: string; material: string; quantity: number; deadline: string; city: string; printer_id: string; show_in_feed: boolean; colorNote: string };
 type Props = {
   printers: PrinterOption[];
   guest?: boolean;
@@ -47,14 +48,14 @@ function fileStore<T>(run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T | un
 }
 
 async function upload(orderId: number, file: File) {
-  const res = await fetch("/api/upload", {
-    method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ kind: "model", orderId, name: file.name, size: file.size, type: "application/octet-stream" }),
-  });
+  const info = { kind: "model", orderId, name: file.name, size: file.size, type: "application/octet-stream" };
+  const api = (method: string, body: object) => fetch("/api/upload", { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const res = await api("POST", info);
   if (!res.ok) throw new Error();
-  const { url } = await res.json();
+  const { url, key } = await res.json();
   const put = await fetch(url, { method: "PUT", body: file, headers: { "content-type": "application/octet-stream" } });
   if (!put.ok) throw new Error();
+  if (!(await api("PUT", { ...info, key })).ok) throw new Error();
 }
 
 export default function OrderForm({ printers, guest = false, city, printerId, type, like }: Props) {
@@ -68,8 +69,9 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
       const f = all.find((x) => x.material === like?.material) ?? all[0];
       return { material: f?.material ?? "PLA", finish: f?.finish ?? "Обычный", colors: f ? [f.name] : [] };
     })(), quantity: 1,
-    deadline: "", city: canonCity(preset?.city ?? city ?? ""), printer_id: preset?.id ?? "", show_in_feed: false,
+    deadline: "", city: canonCity(preset?.city ?? city ?? ""), printer_id: preset?.id ?? "", show_in_feed: false, colorNote: "",
   });
+  const [multiMode, setMulti] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState("");
   const [buffer, setBuffer] = useState<ArrayBuffer | null>(null);
@@ -79,7 +81,7 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
   const [restored, setRestored] = useState(false);
   const touched = useRef(false);
   const autofill = useRef(false);
-  const set = (patch: Partial<Values>) => { touched.current = true; setV((old) => ({ ...old, ...patch })); };
+  const set = (patch: Partial<Values>) => { touched.current = true; setError(""); setV((old) => ({ ...old, ...patch })); };
 
   useEffect(() => {
     if (printerId || like) return;
@@ -113,13 +115,27 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
   const finishes = [...new Set(stock.filter((f) => f.material === v.material).map((f) => f.finish))];
   const shades = [...new Map(stock.filter((f) => f.material === v.material && f.finish === v.finish).map((f) => [f.name, f])).values()];
   const grams = needsFile && stats && stats.cm3 > 0 ? gramsFor(stats.cm3, v.material) * v.quantity : 0;
-  const matches = inCity.filter((p) => v.colors.length > 0 && v.colors.length <= p.amsSlots &&
-    v.colors.every((c) => p.filaments.some((f) => f.material === v.material && f.finish === v.finish && f.name === c)));
+  // Почему печатник не подходит. Пустая строка значит подходит
+  const problem = (p: PrinterOption) => {
+    const missing = v.colors.filter((c) => !p.filaments.some((f) => f.material === v.material && f.finish === v.finish && f.name === c));
+    if (missing.length) return `Нет в наличии: ${missing.join(", ")} (${v.material}, ${v.finish.toLowerCase()})`;
+    if (v.colors.length <= p.amsSlots) return "";
+    return p.amsSlots > 1 ? `Слотов AMS только ${p.amsSlots}` : "Печатник не отметил AMS в профиле";
+  };
+  const matches = inCity.filter((p) => v.colors.length > 0 && !problem(p));
+  const listed = [...matches, ...inCity.filter((p) => !matches.includes(p))];
+  const tooBig = (p: PrinterOption) => {
+    if (!needsFile || !stats) return false;
+    const model = [stats.x, stats.y, stats.z].sort((a, b) => a - b), bed = [...p.bed].sort((a, b) => a - b);
+    return model.some((side, i) => side > bed[i]);
+  };
   const chosen = matches.find((p) => p.id === v.printer_id);
   const preview = shades.find((f) => f.name === v.colors[0])?.hex;
 
   const spools = (needsFile && stats?.spools) || [];
   const maxSlots = Math.max(1, ...inCity.map((p) => p.amsSlots));
+  const multi = multiMode || v.colors.length > 1;
+  const needsNote = v.colors.length > 1 && !(needsFile && spools.length > 1);
 
   // Выбранный пластик мог пропасть из наличия (сменили город) — переключаемся на то, что есть
   useEffect(() => {
@@ -160,6 +176,7 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
     set({ material, finish: next, colors: kept.length ? kept : names.slice(0, 1) });
   }
   function toggleColor(name: string) {
+    if (!multi) return set({ colors: [name] });
     if (v.colors.includes(name)) return v.colors.length > 1 ? set({ colors: v.colors.filter((c) => c !== name) }) : undefined;
     set({ colors: [...v.colors, name] });
   }
@@ -190,7 +207,8 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!v.description.trim()) return setError("Опишите, что нужно напечатать.");
+    if (!v.description.trim() && !(needsFile && file)) return setError(needsFile ? "Прикрепите файл или опишите, что нужно напечатать." : "Опишите, что нужно напечатать.");
+    if (needsNote && !v.colorNote.trim()) return setError("Напишите, какую часть каким цветом печатать (поле под цветами).");
     if (!chosen) return setError("Выберите печатника.");
     setError("");
     if (guest) {
@@ -200,11 +218,15 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
     setBusy(true);
     const data = new FormData();
     Object.entries(v).forEach(([k, val]) => {
+      if (k === "colorNote") return;
       if (Array.isArray(val)) val.forEach((x) => data.append(k, x));
       else data.set(k, typeof val === "boolean" ? (val ? "on" : "") : String(val));
     });
-    if (v.quantity > 1) data.set("description", `${v.description.trim()}\nКоличество: ${v.quantity} шт.`);
-    if (grams) data.set("grams", String(grams));
+    data.set("description", [
+      v.description.trim() || `Печать по файлу ${file?.name}`,
+      v.colors.length > 1 && v.colorNote.trim() && `Цвета по частям: ${v.colorNote.trim()}`,
+      v.quantity > 1 && `Количество: ${v.quantity} шт.`,
+    ].filter(Boolean).join("\n"));
     const result = await placeOrder(data).catch(() => null);
     if (!result?.id) {
       setBusy(false);
@@ -264,7 +286,7 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
           <input type="number" min={1} max={500} value={v.quantity} onChange={(e) => set({ quantity: Math.min(500, Math.max(1, Math.round(Number(e.target.value)) || 1)) })} />
         </label>
         <textarea rows={3} aria-label="Описание заказа" value={v.description} onChange={(e) => set({ description: e.target.value })}
-          placeholder={needsFile ? "Что это, сколько штук, что важно" : "Что нужно сделать: размеры, назначение, ссылки на фото-примеры"} />
+          placeholder={needsFile ? "Комментарий (необязательно): что это, что важно" : "Что нужно сделать: размеры, назначение, ссылки на фото-примеры"} />
       </section>
 
       <section>
@@ -295,18 +317,28 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
           </div>
         </div>
         <div className="of-row">
-          <span className="of-label">Цвет: {v.colors.join(" + ") || "не выбран"}</span>
+          <span className="of-label">Сколько цветов</span>
           <div className="of-chips">
+            <button type="button" aria-pressed={!multi} className={!multi ? "chip on" : "chip"} onClick={() => { setMulti(false); set({ colors: v.colors.slice(0, 1) }); }}>Один</button>
+            <button type="button" aria-pressed={multi} className={multi ? "chip on" : "chip"} onClick={() => setMulti(true)}>Несколько (AMS)</button>
+          </div>
+          {multi && <span className="muted">{maxSlots > 1 ? `Отметьте катушки, до ${maxSlots} цветов.` : "Ни один печатник в этом городе не отметил AMS в профиле."}</span>}
+        </div>
+        <div className="of-row">
+          <span className="of-label">Цвет: {v.colors.join(" + ") || "не выбран"}</span>
+          <div className="reels">
             {shades.map((c) => (
-              <button type="button" key={c.name} title={c.name} aria-label={c.name} aria-pressed={v.colors.includes(c.name)}
-                className={v.colors.includes(c.name) ? "color big on" : "color big"} style={{ background: swatch(c.hex, c.finish) }} onClick={() => toggleColor(c.name)} />
+              <button type="button" key={c.name} aria-pressed={v.colors.includes(c.name)} className={v.colors.includes(c.name) ? "reel-btn on" : "reel-btn"} onClick={() => toggleColor(c.name)}>
+                <Spool hex={c.hex} finish={c.finish} />{c.name}
+              </button>
             ))}
           </div>
-          <span className="muted">
-            {v.colors.length > 1 ? `Цветов: ${v.colors.length}. Нужен печатник с AMS не меньше чем на столько слотов${v.colors.length > maxSlots ? ", сейчас такого нет" : ""}.`
-              : maxSlots > 1 ? `Можно выбрать до ${maxSlots} цветов для печати с AMS.` : "Выберите цвет. Печатников с AMS здесь сейчас нет."}
-          </span>
         </div>
+        {v.colors.length > 1 && (
+          <label className="of-label">Что каким цветом{needsNote ? "" : " (необязательно)"}
+            <textarea rows={2} value={v.colorNote} maxLength={500} placeholder={`Например: корпус ${v.colors[0].toLowerCase()}, буквы ${v.colors[1].toLowerCase()}`} onChange={(e) => set({ colorNote: e.target.value })} />
+          </label>
+        )}
         <div className="of-row">
           <span className="of-label">Город</span>
           <CityPicker value={v.city} printerCities={printers.map((p) => p.city).filter(Boolean)} onChange={(c) => set({ city: c })} />
@@ -322,16 +354,18 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
       <div className="of-col of-right">
       <section>
         <h3><b>3</b>Печатник</h3>
-        {matches.length ? (
+        {!matches.length && <p className="muted">{inCity.length ? "Под этот выбор пока никто не подходит, причина указана у каждого." : "В этом городе сейчас нет свободных печатников."}</p>}
+        {listed.length > 0 && (
           <div className="of-printers">
-            {matches.map((p) => (
-              <label key={p.id} className="of-option of-printer">
-                <input type="radio" name="printer_id" checked={v.printer_id === p.id} onChange={() => set({ printer_id: p.id })} />
+            {listed.map((p) => (
+              <label key={p.id} className={problem(p) ? "of-option of-printer off" : "of-option of-printer"}>
+                <input type="radio" name="printer_id" disabled={!!problem(p)} checked={chosen?.id === p.id} onChange={() => set({ printer_id: p.id })} />
                 <span className="of-photo">{p.photo ? <img src={p.photo} alt="" /> : <PrinterGlyph size={28} />}</span>
                 <span className="of-info">
                   <strong>{p.name}{p.badges.map((bg) => <span key={bg} className="badge badge-accent">{bg}</span>)}</strong>
                   <span className="muted">{p.model} · {p.city}</span>
-                  <span className="price">{priceLine(p)}</span>
+                  {problem(p) ? <span className="why">{problem(p)}</span> : <span className="price">{priceLine(p)}</span>}
+                  {tooBig(p) && <span className="why">Модель не влезет на стол целиком ({p.bed.join("×")} мм)</span>}
                 </span>
                 <span className="of-side">
                   {p.rating && <span className="rating"><Star size={14} fill="currentColor" />{p.rating.average.toFixed(1)} ({p.rating.count})</span>}
@@ -340,8 +374,6 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
               </label>
             ))}
           </div>
-        ) : (
-          <p className="muted">{printers.length ? "Ни у кого нет всех выбранных цветов сразу или не хватает слотов AMS. Уберите цвет или смените город." : "Сейчас нет свободных печатников. Попробуйте позже."}</p>
         )}
       </section>
 

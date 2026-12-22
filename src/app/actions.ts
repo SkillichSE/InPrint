@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { MATERIALS, type Printer } from "@/lib/types";
-import { FINISHES, estimate, filamentsOf, type Filament } from "@/lib/filament";
+import { FINISHES, filamentsOf, type Filament } from "@/lib/filament";
 
 async function user() {
   const supabase = createClient();
@@ -123,12 +123,9 @@ export async function placeOrder(formData: FormData): Promise<{ id?: number }> {
   const stock = filamentsOf(p);
   const available = colors.every((c) => stock.some((f) => f.material === material && f.finish === finish && f.name === c));
   if (!colors.length || !available || (colors.length > 1 && (!p.has_ams || colors.length > (p.ams_slots ?? 4)))) return {};
-  const grams = num(formData.get("grams"), 0) > 0 ? num(formData.get("grams"), 0) : null;
-  const rates = { filaments: stock, startFee: p.start_fee ?? null, colorFee: p.color_fee ?? null, amsSlots: p.ams_slots ?? 4 };
   const { data } = await supabase.from("orders").insert({
     customer_id: id, printer_id: printer, type, description,
-    color: colors.join(" + "), material, finish, grams,
-    estimate: grams ? estimate(rates, material, finish, colors, grams) : null,
+    color: colors.join(" + "), material, finish,
     deadline: str(formData.get("deadline")) || null, city: str(formData.get("city")) || null,
     show_in_feed: formData.get("show_in_feed") === "on",
   }).select("id").single();

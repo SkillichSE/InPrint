@@ -35,6 +35,11 @@ export default function Uploader({ kind, orderId, label, meta, disabled }: { kin
       if (!res.ok) return setState(errors[json.error] ?? "Ошибка загрузки.");
       const put = await fetch(json.url, { method: "PUT", body, headers: { "content-type": type === "application/octet-stream" ? "application/octet-stream" : type } });
       if (!put.ok) return setState("Файл не загрузился. Попробуйте ещё раз.");
+      const saved = await fetch("/api/upload", {
+        method: "PUT", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ kind, meta, orderId, name: file.name, size: body.size, type, key: json.key }),
+      });
+      if (!saved.ok) return setState("Файл загрузился, но не сохранился. Попробуйте ещё раз.");
       setState("idle");
       router.refresh();
     } catch {

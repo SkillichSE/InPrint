@@ -52,23 +52,16 @@ export default function ModelCanvas({ buffer, format, color: chosen, finish = "�
         if (dead || !box.current) return;
         model.updateMatrixWorld(true);
 
-        let volume = 0;
-        const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+        const { meshVolume } = await import("@/lib/volume");
+        const volume = meshVolume(model);
         const meshes: T.Mesh[] = [];
         model.traverse((o) => { if ((o as T.Mesh).isMesh) meshes.push(o as T.Mesh); });
-        for (const m of meshes) {
-          const pos = m.geometry.getAttribute("position");
-          const index = m.geometry.index;
-          const n = index ? index.count : pos.count;
-          const at = (v: T.Vector3, i: number) => v.fromBufferAttribute(pos, index ? index.getX(i) : i).applyMatrix4(m.matrixWorld);
-          for (let i = 0; i < n; i += 3) volume += at(a, i).dot(at(b, i + 1).cross(at(c, i + 2))) / 6;
-        }
 
         const bb = new THREE.Box3().setFromObject(model);
         const dim = bb.getSize(new THREE.Vector3());
         const center = bb.getCenter(new THREE.Vector3());
         model.position.sub(new THREE.Vector3(center.x, center.y, bb.min.z));
-        report.current?.({ x: dim.x, y: dim.y, z: dim.z, cm3: Math.abs(volume) / 1000, spools });
+        report.current?.({ x: dim.x, y: dim.y, z: dim.z, cm3: volume / 1000, spools });
 
         const el = box.current;
         const r = Math.max(dim.x, dim.y, dim.z) || 100;
@@ -93,6 +86,9 @@ export default function ModelCanvas({ buffer, format, color: chosen, finish = "�
           const own = colored && original.current;
           material.vertexColors = own;
           material.color.set(own ? "#ffffff" : hex);
+          // Чёрная модель сливается с тёмным фоном, поэтому в превью чуть осветляем
+          const hsl = material.color.getHSL({ h: 0, s: 0, l: 0 });
+          if (!own && hsl.l < 0.03) material.color.setHSL(hsl.h, hsl.s, 0.03);
           if (own) Object.assign(material, { roughness: 0.55, metalness: 0, transparent: false, opacity: 1 });
           material.emissive.set(!own && fin === "Светящийся" ? hex : "#000000");
           material.emissiveIntensity = 0.45;

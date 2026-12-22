@@ -1,5 +1,5 @@
 {
-  "name": "meshgo",
+  "name": "inprint",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -13,6 +13,7 @@
     "@aws-sdk/s3-request-presigner": "^3.1194.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
+    "@xmldom/xmldom": "^0.9.12",
     "fflate": "^0.8.2",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.94.0",

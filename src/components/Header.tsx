@@ -19,7 +19,7 @@ export default async function Header() {
     <>
       <header className="site-header">
         <div className="wrap header-row">
-          <Link href="/" className="logo"><span className="logo-text">Mesh<span>Go</span></span></Link>
+          <Link href="/" className="logo"><span className="logo-text">In<span>Print</span></span></Link>
           <NavLinks className="nav" links={links} />
           <div className="header-actions">
             <ThemeToggle />

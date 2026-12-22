@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 const client = () => new S3Client({
@@ -16,5 +16,12 @@ export const presignGet = (Key: string) =>
 
 export const photoUrl = (key: string | null | undefined) =>
   key && process.env.NEXT_PUBLIC_R2_PUBLIC_URL ? `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${key}` : null;
+
+/** Размер загруженного объекта или null, если загрузки не было. */
+export const objectSize = (Key: string) =>
+  client().send(new HeadObjectCommand({ Bucket: Bucket(), Key })).then((r) => r.ContentLength ?? null, () => null);
+
+export const readObject = async (Key: string) =>
+  (await (await client().send(new GetObjectCommand({ Bucket: Bucket(), Key }))).Body!.transformToByteArray()).slice().buffer as ArrayBuffer;
 
 export const deleteObject = (Key: string) => client().send(new DeleteObjectCommand({ Bucket: Bucket(), Key }));

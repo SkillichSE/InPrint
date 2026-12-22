@@ -259,3 +259,16 @@ input[type="checkbox"] { min-height: 0; }
 .cal-grid button.on { background: var(--accent); color: var(--on-accent); font-weight: 700; }
 .cal-grid button:disabled, .cal .icon-btn:disabled { opacity: .3; cursor: default; }
 .from-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); font-size: 13px; }
+
+/* Катушки */
+.reels { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.reel-btn { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 12px; line-height: 1.2; text-align: center; cursor: pointer; overflow-wrap: anywhere; }
+.reel-btn.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.reel { position: relative; flex: none; width: 40px; height: 46px; background: linear-gradient(#777, #777) center / 100% 8px no-repeat; }
+.reel::before, .reel::after { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; width: 6px; border-radius: 3px; background: #6b7079; }
+.reel::before { left: 2px; } .reel::after { right: 2px; }
+.reel i { position: absolute; inset: 5px 7px; overflow: hidden; }
+.of-option input { left: 0; top: 0; width: 1px !important; height: 1px; }
+.of-printers { overflow-x: hidden; grid-template-columns: minmax(0, 1fr); }
+.of-printer.off { cursor: default; opacity: .65; }
+.why { font-size: 13px; color: var(--muted); }

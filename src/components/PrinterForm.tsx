@@ -1,10 +1,11 @@
 "use client";
 import SubmitButton from "@/components/SubmitButton";
 import { useState } from "react";
+import Spool from "@/components/Spool";
 import { X } from "lucide-react";
 import { savePrinter } from "@/app/actions";
 import { COLORS, MATERIALS, type Printer } from "@/lib/types";
-import { FINISHES, filamentsOf, swatch, type Filament } from "@/lib/filament";
+import { FINISHES, filamentsOf, type Filament } from "@/lib/filament";
 
 export default function PrinterForm({ printer }: { printer: Printer | null }) {
   const [stock, setStock] = useState<Filament[]>(printer ? filamentsOf(printer) : []);
@@ -26,12 +27,14 @@ export default function PrinterForm({ printer }: { printer: Printer | null }) {
 
       <fieldset>
         <legend>Филамент в наличии и ваша цена за грамм</legend>
+      <label className="check"><input type="checkbox" name="has_ams" checked={ams} onChange={(e) => setAms(e.target.checked)} /> Есть AMS (печать в несколько цветов)</label>
+      {ams && <label>Сколько слотов AMS<input name="ams_slots" type="number" min={2} max={16} defaultValue={printer?.ams_slots ?? 4} /></label>}
         <input type="hidden" name="filaments" value={JSON.stringify(stock)} />
         {stock.length ? (
           <ul className="stock">
             {stock.map((f, i) => (
               <li key={`${f.material}${f.finish}${f.name}`}>
-                <i className="swatch-dot" style={{ background: swatch(f.hex, f.finish) }} />
+                <Spool hex={f.hex} finish={f.finish} />
                 <span>{f.name}<span className="muted"> {f.material}, {f.finish.toLowerCase()}</span></span>
                 <input type="number" min={0} aria-label={`Цена за грамм: ${f.name}`} placeholder="₸/г" value={f.price ?? ""} onChange={(e) => setPrice(i, e.target.value)} />
                 <button type="button" className="icon-btn" aria-label={`Убрать: ${f.name}`} onClick={() => setStock((s) => s.filter((_, n) => n !== i))}><X size={16} /></button>
@@ -41,16 +44,17 @@ export default function PrinterForm({ printer }: { printer: Printer | null }) {
         ) : <p className="muted">Добавьте хотя бы одну катушку.</p>}
 
         <div className="spool">
-          <div className="grid-2">
-            <label>Материал<select value={draft.material} onChange={(e) => patch({ material: e.target.value })}>{MATERIALS.map((m) => <option key={m}>{m}</option>)}</select></label>
-            <label>Вид<select value={draft.finish} onChange={(e) => patch({ finish: e.target.value })}>{FINISHES.map((m) => <option key={m}>{m}</option>)}</select></label>
-          </div>
+          <label>Материал<select value={draft.material} onChange={(e) => patch({ material: e.target.value })}>{MATERIALS.map((m) => <option key={m}>{m}</option>)}</select></label>
           <div className="of-chips">
+            {FINISHES.map((x) => <button type="button" key={x} aria-pressed={draft.finish === x} className={draft.finish === x ? "chip on" : "chip"} onClick={() => patch({ finish: x })}>{x}</button>)}
+          </div>
+          <div className="reels">
             {COLORS.map((c) => (
-              <button type="button" key={c.hex} title={c.name} aria-label={c.name} aria-pressed={draft.hex === c.hex}
-                className={draft.hex === c.hex ? "color on" : "color"} style={{ background: swatch(c.hex, draft.finish) }} onClick={() => patch({ hex: c.hex, name: c.name })} />
+              <button type="button" key={c.hex} aria-pressed={draft.hex === c.hex} className={draft.hex === c.hex ? "reel-btn on" : "reel-btn"} onClick={() => patch({ hex: c.hex, name: c.name })}>
+                <Spool hex={c.hex} finish={draft.finish} />{c.name}
+              </button>
             ))}
-            <input type="color" className="color-any" aria-label="Свой цвет" value={draft.hex} onChange={(e) => patch({ hex: e.target.value })} />
+            <label className="reel-btn"><input type="color" className="color-any" value={draft.hex} onChange={(e) => patch({ hex: e.target.value, name: `Свой ${e.target.value}` })} />Свой оттенок</label>
           </div>
           <div className="grid-2">
             <label>Название цвета<input value={draft.name} maxLength={40} onChange={(e) => patch({ name: e.target.value })} /></label>
@@ -68,8 +72,6 @@ export default function PrinterForm({ printer }: { printer: Printer | null }) {
           {ams && <label>Каждый доп. цвет, ₸<input name="color_fee" type="number" min={0} defaultValue={printer?.color_fee ?? ""} /></label>}
         </div>
       </fieldset>
-      <label className="check"><input type="checkbox" name="has_ams" checked={ams} onChange={(e) => setAms(e.target.checked)} /> Есть AMS (печать в несколько цветов)</label>
-      {ams && <label>Сколько слотов AMS<input name="ams_slots" type="number" min={2} max={16} defaultValue={printer?.ams_slots ?? 4} /></label>}
 
       <div className="grid-2">
         <label>Район<input name="district" defaultValue={printer?.district ?? ""} /></label>

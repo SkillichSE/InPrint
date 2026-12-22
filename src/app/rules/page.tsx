@@ -1,4 +1,4 @@
-export const metadata = { title: "Правила сервиса — MeshGo" };
+export const metadata = { title: "Правила сервиса — InPrint" };
 
 export default function Rules() {
   return (
