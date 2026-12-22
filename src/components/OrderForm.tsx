@@ -147,6 +147,10 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
   const maxSlots = Math.max(1, ...inCity.map((p) => p.amsSlots));
   const multi = multiMode || v.colors.length > 1;
   const needsNote = v.colors.length > 1 && !(needsFile && spools.length > 1);
+  // Объясняем, почему выбор цветов такой: показываем только то, что есть на катушках у печатников
+  const colorCount = new Set(shades.map((f) => f.name)).size;
+  const where = local.length && v.city ? `в городе ${v.city}` : "у печатников";
+  const moreElsewhere = new Set(all.filter((f) => f.material === v.material).map((f) => f.name)).size > colorCount;
 
   // Выбранный пластик мог пропасть из наличия (сменили город) — переключаемся на то, что есть
   useEffect(() => {
@@ -325,6 +329,22 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
             </div>
             <h3>Цвет <span className="muted">пластик {v.material}</span></h3>
             {spools.length > 0 && <button type="button" className="linkbtn of-toggle" onClick={fromFile}>Взять цвета из моего файла</button>}
+            {all.length > 0 && (
+              <p className="muted">
+                Здесь только цвета из {v.material}, которые сейчас есть {where}.
+                {colorCount === 1 && ` Сейчас это один цвет: ${shades[0].name.toLowerCase()}.`}
+                {moreElsewhere && " В других городах выбор больше."}
+              </p>
+            )}
+            {spools.length > 0 && (colorCount < spools.length || maxSlots < spools.length) && (
+              <p className="notice" role="status">
+                Цветов в вашем файле: {spools.length}{spools.map((s) => <span key={s.hex} className="file-dot" style={{ background: s.hex }} />)}.{" "}
+                {colorCount < spools.length
+                  ? `Из ${v.material} ${where} доступно меньше: ${colorCount}.`
+                  : `Напечатать столько цветов за раз ${where} сейчас никто не может.`}{" "}
+                Можно выбрать другой материал или город, либо заказать с меньшим числом цветов.
+              </p>
+            )}
             <div className="reels">
               {shades.map((c) => {
                 const on = v.finish === c.finish && v.colors.includes(c.name);
@@ -383,7 +403,7 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
 
       <aside className="wiz-sum">
         <h3>Ваш заказ</h3>
-        <dl>{summary.map(([k, val]) => <div key={k}><dt>{k}</dt><dd className={val ? "" : "muted"}>{val || "не выбрано"}</dd></div>)}</dl>
+        <dl>{summary.map(([k, val]) => <div key={k}><dt>{k}</dt><dd className={val ? "" : "muted"} title={val}>{val || "не выбрано"}</dd></div>)}</dl>
         {chosen && <b className="wiz-price">{priceLine(chosen)}</b>}
         {error && <p className="error" role="alert">{error}</p>}
         {step < 1 ? (

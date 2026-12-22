@@ -303,12 +303,13 @@ input[type="checkbox"] { min-height: 0; }
 .wiz-pick button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .wiz-pick span { font-size: 13px; color: var(--muted); }
 .reel-btn small { font-size: 10px; font-weight: 400; }
-.wiz-sum { display: grid; gap: 12px; position: sticky; top: 76px; padding-left: 24px; border-left: 1px solid var(--line); }
+.wiz-sum { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 12px; position: sticky; top: 76px; padding-left: 24px; border-left: 1px solid var(--line); }
 .wiz-sum h3, .wiz-sum dl, .wiz-sum dd { margin: 0; }
-.wiz-sum dl { display: grid; gap: 8px; }
+.wiz-sum dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .wiz-sum dt { font-size: 12px; color: var(--muted); }
 .wiz-sum dd { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wiz-price { font-size: 18px; }
-@media (max-width: 760px) { .of.wiz { grid-template-columns: 1fr; } .wiz-sum { position: static; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line); } .wiz-steps { font-size: 13px; } }
+@media (max-width: 760px) { .of.wiz { grid-template-columns: minmax(0, 1fr); } .wiz-sum { position: static; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line); } .wiz-steps { font-size: 13px; } }
 .wiz .grid-2 { align-items: start; }
 .city-picker .linkbtn { justify-self: start; }
+.file-dot { display: inline-block; width: 14px; height: 14px; margin-left: 6px; border-radius: 50%; border: 1px solid var(--muted); vertical-align: -2px; }

@@ -1,0 +1,68 @@
+diff --git a/src/app/globals.css b/src/app/globals.css
+index 0aff2c3..6fde3e3 100644
+--- a/src/app/globals.css
++++ b/src/app/globals.css
+@@ -303,12 +303,13 @@ input[type="checkbox"] { min-height: 0; }
+ .wiz-pick button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+ .wiz-pick span { font-size: 13px; color: var(--muted); }
+ .reel-btn small { font-size: 10px; font-weight: 400; }
+-.wiz-sum { display: grid; gap: 12px; position: sticky; top: 76px; padding-left: 24px; border-left: 1px solid var(--line); }
++.wiz-sum { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 12px; position: sticky; top: 76px; padding-left: 24px; border-left: 1px solid var(--line); }
+ .wiz-sum h3, .wiz-sum dl, .wiz-sum dd { margin: 0; }
+-.wiz-sum dl { display: grid; gap: 8px; }
++.wiz-sum dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+ .wiz-sum dt { font-size: 12px; color: var(--muted); }
+ .wiz-sum dd { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ .wiz-price { font-size: 18px; }
+-@media (max-width: 760px) { .of.wiz { grid-template-columns: 1fr; } .wiz-sum { position: static; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line); } .wiz-steps { font-size: 13px; } }
++@media (max-width: 760px) { .of.wiz { grid-template-columns: minmax(0, 1fr); } .wiz-sum { position: static; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line); } .wiz-steps { font-size: 13px; } }
+ .wiz .grid-2 { align-items: start; }
+ .city-picker .linkbtn { justify-self: start; }
++.file-dot { display: inline-block; width: 14px; height: 14px; margin-left: 6px; border-radius: 50%; border: 1px solid var(--muted); vertical-align: -2px; }
+diff --git a/src/components/OrderForm.tsx b/src/components/OrderForm.tsx
+index 28ee9c9..bbd9edb 100644
+--- a/src/components/OrderForm.tsx
++++ b/src/components/OrderForm.tsx
+@@ -147,6 +147,10 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
+   const maxSlots = Math.max(1, ...inCity.map((p) => p.amsSlots));
+   const multi = multiMode || v.colors.length > 1;
+   const needsNote = v.colors.length > 1 && !(needsFile && spools.length > 1);
++  // Объясняем, почему выбор цветов такой: показываем только то, что есть на катушках у печатников
++  const colorCount = new Set(shades.map((f) => f.name)).size;
++  const where = local.length && v.city ? `в городе ${v.city}` : "у печатников";
++  const moreElsewhere = new Set(all.filter((f) => f.material === v.material).map((f) => f.name)).size > colorCount;
+ 
+   // Выбранный пластик мог пропасть из наличия (сменили город) — переключаемся на то, что есть
+   useEffect(() => {
+@@ -325,6 +329,22 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
+             </div>
+             <h3>Цвет <span className="muted">пластик {v.material}</span></h3>
+             {spools.length > 0 && <button type="button" className="linkbtn of-toggle" onClick={fromFile}>Взять цвета из моего файла</button>}
++            {all.length > 0 && (
++              <p className="muted">
++                Здесь только цвета из {v.material}, которые сейчас есть {where}.
++                {colorCount === 1 && ` Сейчас это один цвет: ${shades[0].name.toLowerCase()}.`}
++                {moreElsewhere && " В других городах выбор больше."}
++              </p>
++            )}
++            {spools.length > 0 && (colorCount < spools.length || maxSlots < spools.length) && (
++              <p className="notice" role="status">
++                Цветов в вашем файле: {spools.length}{spools.map((s) => <span key={s.hex} className="file-dot" style={{ background: s.hex }} />)}.{" "}
++                {colorCount < spools.length
++                  ? `Из ${v.material} ${where} доступно меньше: ${colorCount}.`
++                  : `Напечатать столько цветов за раз ${where} сейчас никто не может.`}{" "}
++                Можно выбрать другой материал или город, либо заказать с меньшим числом цветов.
++              </p>
++            )}
+             <div className="reels">
+               {shades.map((c) => {
+                 const on = v.finish === c.finish && v.colors.includes(c.name);
+@@ -383,7 +403,7 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
+ 
+       <aside className="wiz-sum">
+         <h3>Ваш заказ</h3>
+-        <dl>{summary.map(([k, val]) => <div key={k}><dt>{k}</dt><dd className={val ? "" : "muted"}>{val || "не выбрано"}</dd></div>)}</dl>
++        <dl>{summary.map(([k, val]) => <div key={k}><dt>{k}</dt><dd className={val ? "" : "muted"} title={val}>{val || "не выбрано"}</dd></div>)}</dl>
+         {chosen && <b className="wiz-price">{priceLine(chosen)}</b>}
+         {error && <p className="error" role="alert">{error}</p>}
+         {step < 1 ? (
