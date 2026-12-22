@@ -34,7 +34,7 @@ const PURPOSES = [
   { label: "Прочная", hint: "нагрузка и нагрев", materials: ["PETG", "ABS", "PA", "PC"] },
   { label: "Гибкая", hint: "гнётся как резина", materials: ["TPU"] },
 ];
-const STEPS = ["Что напечатать", "Цвет", "Печатник"];
+const STEPS = ["Деталь", "Печатник"];
 
 const MAX_SIZE = 30 * 1024 * 1024;
 const DRAFT = "order_draft";
@@ -220,7 +220,7 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
   // Что мешает пройти дальше указанного шага
   const blocker = (at: number): [number, string] | null => {
     if (at > 0 && !v.description.trim() && !(needsFile && file)) return [0, needsFile ? "Прикрепите файл модели или опишите вещь словами." : "Опишите, что нужно напечатать."];
-    if (at > 1 && needsNote && !v.colorNote.trim()) return [1, "Напишите, какую часть каким цветом печатать."];
+    if (at > 0 && needsNote && !v.colorNote.trim()) return [0, "Напишите, какую часть каким цветом печатать."];
     return null;
   };
   function go(to: number) {
@@ -231,8 +231,8 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (step < 2) return go(step + 1);
-    if (blocker(2)) return go(2);
+    if (step < 1) return go(1);
+    if (blocker(1)) return go(1);
     if (!chosen) return setError("Выберите печатника.");
     setError("");
     if (guest) {
@@ -275,7 +275,7 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
 
   const summary: [string, string][] = [
     ["Что", needsFile && file ? file.name : v.description.trim()],
-    ["Цвет", step > 0 ? v.colors.join(" + ") : ""],
+    ["Цвет", v.colors.join(" + ")],
     ["Город", v.city],
     ["Печатник", chosen?.name ?? ""],
   ];
@@ -315,20 +315,6 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
             )}
             <textarea rows={3} aria-label="Описание заказа" value={v.description} onChange={(e) => set({ description: e.target.value })}
               placeholder={needsFile ? "Комментарий, если нужен" : "Что за вещь, какого размера, для чего"} />
-            <div className="grid-2">
-              <label className="of-label">Сколько штук
-                <input type="number" min={1} max={500} value={v.quantity} onChange={(e) => set({ quantity: Math.min(500, Math.max(1, Math.round(Number(e.target.value)) || 1)) })} />
-              </label>
-              <div className="of-row">
-                <span className="of-label">Город</span>
-                <CityPicker value={v.city} printerCities={printers.map((p) => p.city).filter(Boolean)} onChange={(c) => set({ city: c })} />
-              </div>
-            </div>
-          </section>
-        )}
-
-        {step === 1 && (
-          <section>
             {!local.length && <p className="muted">{all.length ? `В городе ${v.city} сейчас нет пластика, показываем другие города.` : "Свободных печатников сейчас нет, отправить заказ пока некому."}</p>}
             <h3>Где будет вещь?</h3>
             <div className="wiz-pick">
@@ -357,10 +343,19 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
                 <textarea rows={2} value={v.colorNote} maxLength={500} placeholder={`Корпус ${v.colors[0].toLowerCase()}, буквы ${v.colors[1].toLowerCase()}`} onChange={(e) => set({ colorNote: e.target.value })} />
               </label>
             )}
+            <div className="grid-2">
+              <label className="of-label">Сколько штук
+                <input type="number" min={1} max={500} value={v.quantity} onChange={(e) => set({ quantity: Math.min(500, Math.max(1, Math.round(Number(e.target.value)) || 1)) })} />
+              </label>
+              <div className="of-row">
+                <span className="of-label">Город</span>
+                <CityPicker value={v.city} printerCities={printers.map((p) => p.city).filter(Boolean)} onChange={(c) => set({ city: c })} />
+              </div>
+            </div>
           </section>
         )}
 
-        {step === 2 && (
+        {step === 1 && (
           <section>
             {!matches.length && <p className="notice">Под ваш выбор сейчас никого нет. Попробуйте другой цвет или город.</p>}
             <div className="of-printers">
@@ -391,13 +386,13 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
         <dl>{summary.map(([k, val]) => <div key={k}><dt>{k}</dt><dd className={val ? "" : "muted"}>{val || "не выбрано"}</dd></div>)}</dl>
         {chosen && <b className="wiz-price">{priceLine(chosen)}</b>}
         {error && <p className="error" role="alert">{error}</p>}
-        {step < 2 ? (
+        {step < 1 ? (
           <button type="button" className="btn" onClick={() => go(step + 1)}>Дальше</button>
         ) : (
           <button type="submit" className={busy ? "btn busy" : "btn"} disabled={busy || !chosen}>{busy ? "Отправляю…" : guest ? "Войти и заказать" : "Заказать"}</button>
         )}
         {step > 0 && <button type="button" className="linkbtn" onClick={() => go(step - 1)}>Назад</button>}
-        {step === 2 && <span className="muted">Сейчас платить не нужно. Печатник назовёт точную цену, вы её подтвердите.</span>}
+        {step === 1 && <span className="muted">Сейчас платить не нужно. Печатник назовёт точную цену, вы её подтвердите.</span>}
       </aside>
     </form>
   );

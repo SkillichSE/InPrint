@@ -19,12 +19,14 @@ export default function CityPicker({ value, defaultValue = "", onChange, printer
 
   const box = useRef<HTMLDivElement>(null);
   const draw = useRef<() => void>(() => {});
+  const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const count = (c: string) => (printerCities ?? []).filter((x) => sameCity(x, c)).length;
   const known = CITIES.map(([n]) => n);
   const names = [...new Set([...known, ...[...(printerCities ?? []), city].filter(Boolean).map(canonCity)])];
 
   useEffect(() => {
+    if (!open) return;
     let dead = false;
     let map: L.Map | undefined;
     let resize: ResizeObserver | undefined;
@@ -51,7 +53,7 @@ export default function CityPicker({ value, defaultValue = "", onChange, printer
       resize.observe(box.current);
     }).catch(() => !dead && setFailed(true));
     return () => { dead = true; draw.current = () => {}; resize?.disconnect(); map?.remove(); };
-  }, []);
+  }, [open]);
 
   useEffect(() => { draw.current(); }, [city, printerCities?.join()]);
 
@@ -62,7 +64,8 @@ export default function CityPicker({ value, defaultValue = "", onChange, printer
         {names.map((c) => <option key={c} value={c}>{c}{count(c) ? ` (печатников: ${count(c)})` : ""}</option>)}
       </select>
       {name && <input type="hidden" name={name} value={city} />}
-      {!failed && <div ref={box} data-city={city} className="city-map" />}
+      <button type="button" className="linkbtn" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Скрыть карту" : "Выбрать на карте"}</button>
+      {open && !failed && <div ref={box} data-city={city} className="city-map" />}
       {failed && <p className="muted">Карта не загрузилась, выберите город из списка.</p>}
     </div>
   );

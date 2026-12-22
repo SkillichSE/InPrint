@@ -294,7 +294,7 @@ input[type="checkbox"] { min-height: 0; }
 
 /* Заказ по шагам: слева одно действие, справа итог */
 .of.wiz { grid-template-columns: minmax(0, 1fr) 260px; gap: 24px 32px; }
-.wiz-steps { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.wiz-steps { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
 .wiz-steps button { background: none; border: 0; border-bottom: 4px solid var(--line); padding: 0 0 8px; font: inherit; font-weight: 600; text-align: left; color: var(--muted); cursor: pointer; }
 .wiz-steps button.done { border-color: var(--accent); color: var(--text); }
 .wiz-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
@@ -310,3 +310,5 @@ input[type="checkbox"] { min-height: 0; }
 .wiz-sum dd { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wiz-price { font-size: 18px; }
 @media (max-width: 760px) { .of.wiz { grid-template-columns: 1fr; } .wiz-sum { position: static; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line); } .wiz-steps { font-size: 13px; } }
+.wiz .grid-2 { align-items: start; }
+.city-picker .linkbtn { justify-self: start; }
