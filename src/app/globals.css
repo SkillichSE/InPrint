@@ -272,3 +272,22 @@ input[type="checkbox"] { min-height: 0; }
 .of-printers { overflow-x: hidden; grid-template-columns: minmax(0, 1fr); }
 .of-printer.off { cursor: default; opacity: .65; }
 .why { font-size: 13px; color: var(--muted); }
+
+/* Стойка с катушками: общий выбор цвета пластика */
+.reels { display: flex !important; flex-wrap: wrap; gap: 6px 0 !important; }
+.reel-btn { --rod: 46px; display: grid; justify-items: center; align-content: start; gap: 8px; width: 64px; padding: 10px 2px 4px; border: 0; color: var(--muted); font: inherit; font-size: 11px; line-height: 1.2; text-align: center; cursor: pointer; overflow-wrap: anywhere;
+  background: linear-gradient(#5d616a, #c9ccd2, #5d616a) 0 var(--rod) / 100% 6px no-repeat; box-shadow: none; }
+.reel-btn .reel { transition: translate .15s ease; }
+.reel-btn:hover .reel { translate: 0 -3px; }
+.reel-btn.on { color: var(--text); font-weight: 700; box-shadow: none; }
+.reel-btn.on .reel { translate: 0 -8px; }
+.reel { position: relative; display: inline-block; flex: none; width: 50px; height: 78px; background: none; }
+.reel::before, .reel::after { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; width: 7px; border-radius: 50%; background: linear-gradient(90deg, #111, #4a4d55, #111); }
+.reel::before { left: 0; } .reel::after { right: 0; }
+.reel i { position: absolute; inset: 5px 4px; overflow: hidden; }
+.reel.sm { width: 16px; height: 26px; }
+.reel.sm::before, .reel.sm::after { width: 3px; }
+.reel.sm i { inset: 2px; }
+.color-any { width: 40px !important; height: 78px; }
+@media (prefers-reduced-motion: reduce) { .reel-btn .reel { transition: none; } }
+.stock li > .reel { flex: none; }

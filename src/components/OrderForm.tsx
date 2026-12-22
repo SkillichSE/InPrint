@@ -294,7 +294,7 @@ export default function OrderForm({ printers, guest = false, city, printerId, ty
         {spools.length > 0 ? (
           <div className="from-file">
             <span>В файле {spools.length === 1 ? "один цвет" : `цветов: ${spools.length}`}{spools[0].type && `, ${spools[0].type}`}</span>
-            {spools.map((c) => <i key={c.hex} className="color" title={c.hex} style={{ background: c.hex }} />)}
+            {spools.map((c) => <Spool key={c.hex} small hex={c.hex} title={c.hex} />)}
             <button type="button" className="linkbtn" onClick={fromFile}>Подобрать по файлу</button>
             <span className="muted">Подбираем ближайшие цвета из наличия, их можно поменять.</span>
           </div>

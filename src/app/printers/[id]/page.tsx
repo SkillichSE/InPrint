@@ -4,7 +4,8 @@ import { ArrowLeft, Star } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { Printer, Review } from "@/lib/types";
 import { photoUrl } from "@/lib/r2";
-import { filamentsOf, swatch } from "@/lib/filament";
+import { filamentsOf } from "@/lib/filament";
+import Spool from "@/components/Spool";
 
 export default async function PrinterPage({ params }: { params: { id: string } }) {
   if (!/^[0-9a-f-]{36}$/i.test(params.id)) notFound();
@@ -40,7 +41,7 @@ export default async function PrinterPage({ params }: { params: { id: string } }
           <dl className="facts">
             <dt>Стол</dt><dd>{printer.bed_x}×{printer.bed_y}×{printer.bed_z} мм</dd>
             <dt>Филамент</dt><dd><ul className="stock plain">{filamentsOf(printer).map((f) => (
-              <li key={f.material + f.finish + f.name}><i className="swatch-dot" style={{ background: swatch(f.hex, f.finish) }} />
+              <li key={f.material + f.finish + f.name}><Spool small hex={f.hex} finish={f.finish} />
                 {f.name}, {f.material}, {f.finish.toLowerCase()}{f.price != null && ` — ${f.price} ₸/г`}</li>
             ))}</ul></dd>
             <dt>Город</dt><dd>{printer.profiles?.city}</dd>

@@ -3,7 +3,6 @@ import Link from "next/link";
 import { report } from "@/app/actions";
 import { photoUrl } from "@/lib/r2";
 import type { FeedItem } from "@/lib/types";
-import ColorDots from "./ColorDots";
 import { PrinterGlyph } from "./Logo";
 
 export default function FeedCard({ item }: { item: FeedItem }) {
@@ -16,7 +15,6 @@ export default function FeedCard({ item }: { item: FeedItem }) {
         <span className="muted">{item.printers?.profiles?.name}{item.printers?.profiles?.city && `, ${item.printers.profiles.city}`}</span>
         <div className="card-meta">
           <span className="muted">{item.material}</span>
-          {item.printers && <ColorDots colors={item.printers.colors} />}
         </div>
         {item.approx_price != null && <span className="muted">≈ {item.approx_price} ₸</span>}
         {item.license && <span className="muted">Модель: {item.model_author ?? "автор не указан"}, {item.license}</span>}
